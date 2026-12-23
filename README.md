@@ -36,7 +36,7 @@ Scan labels use shorter currency names where space is tight. **c** means Chaos O
 | --- | --- |
 | Ctrl+F | Scan the visible primary display once while the focused game fills it. Label recognized inventory, stash and reward items. |
 | Ctrl+Shift+F | Scan only the game window once. Some graphics configurations return a blank frame. |
-| Ctrl+E | Ask the game to copy the hovered item once, then look up the stack locally. This replaces the clipboard. |
+| Ctrl+E | Copy the hovered item once and check a stack or compare rare and magic gear locally. This replaces the clipboard. |
 | F3 | Edit and save shortcuts. Keys also reach the game and may conflict with other tools. |
 | F4 | See exchange rates and stacks to consider selling for chaos. |
 | F6 / F7 / F8 / F9 / F10 | Currency, Expedition, Ritual, Abyss and Breach panels. |
@@ -48,14 +48,29 @@ Upgrading from the original defaults swaps the two scan shortcuts at startup. Cu
 
 Keep the tooltip visible for up to a second after pressing **Ctrl+E**. Exalted sends one copy request and waits up to 800 ms for fresh clipboard data. It reads automatically only when PoE2 owns the new copy. If Windows reports no owner, **Paste copied item** lets you explicitly submit that same copy. Skip this option if you are unsure what was copied. Exalted rejects another app's copy and cancels the paste if the clipboard changes.
 
-Successful hover checks add the priced stack to the loot session. Checking the same stack twice counts it twice. Scans are display-only. Reset the session from F11 when starting a new run.
+Successful stack checks add the priced stack to the loot session. Checking the same stack twice counts it twice. Gear comparisons and scans leave loot totals alone. Reset the session from F11 when starting a new run.
+
+## Rare and magic gear
+
+**A fresh installation has no gear sales.** Exalted has no market-wide sales feed. Sync.cmd supplies exchange rates and other item prices. It cannot populate gear sales. No account connection is required.
+
+Hover an identified item and press **Ctrl+E**. The compact panel shows a single estimated market value or **Unavailable**. **Expand** shows confidence, comparable local sales, original prices and sale times in your local time zone. **Collapse** returns to the compact view.
+
+Two ways to provide data are supported.
+
+- For an actual completed transaction, check the exact piece, choose **Expand → Record sale**, enter the price and local sale time, then click **Confirm sale**. For example, `45 ex 2026-12-23 18:30` records a sale at 6:30 pm that day. Use `ex`, `chaos` or `div`. Only enter real trades from the last week. The local file `%LOCALAPPDATA%\Exalted\recorded_sales.json` stores the comparison stats, item name, league, time and price. It excludes the raw clipboard and player names from trade history.
+- If you already have a trusted [v1 sales feed](https://api.igrorik.com/v1/docs) JSON export, place it at `%LOCALAPPDATA%\Exalted\sales.json` and check the item again. Use a JSON object with an `events` array, up to 8 MB. Each event needs a unique `event_id`, `game` of `poe2`, matching `league`, `trade_history` or `trade_history_backfill` detection method, timestamped `sold_at` with time zone, `price.amount`, `price.currency` (exalted, chaos or divine) and the detailed `item.json` object. Exalted reads this file locally and never contacts that service. Keep credentials out of the file.
+
+The estimate is the median of the latest 3–20 matching sales within seven days. Mixed currencies use cached rates. Matching checks rarity, base, item level within five levels, corruption, socket count, visible socket effects, defences or weapon properties and modifier rolls. The comparison uses effects present in copied text. It cannot identify every socketed object or infer its resale value. Magic affixes can obscure the base and prevent matches.
+
+Confidence is a heuristic based on sample size, similarity and price spread. Local history can be biased, even with high confidence. Imported and manually reported sales are trusted inputs. Exalted cannot independently verify them. Asking prices, disappeared listings and loot checks never count as sales.
 
 ## Privacy and limits
 
 - The overlay checks the foreground window title and executable name, polls configured keys while the game is active, and processes captures in memory. Visible scan (Ctrl+F by default) can include notifications or other content visible over the game on the primary display. Window scan (Ctrl+Shift+F by default) reads only the game window. There is no automatic switch or second capture. It uses Windows OCR locally. It checks clipboard sequence and ownership before reading copied text. The clipboard may still be saved by Windows clipboard history.
 - Settings, price snapshots, icons, recognition templates and loot history stay in `%LOCALAPPDATA%\Exalted`. Delete that directory to reset all local state, including loot. No administrator rights, session cookies, process memory reads, global keyboard hooks, telemetry or automatic code updates are required.
 - The separate sync script sends public HTTPS requests to `poe.ninja`, `assets.poe.ninja` and `web.poecdn.com`. These services can see normal network metadata such as your IP address. Screenshots and clipboard text are excluded. The **Open trade website** button opens the official site in your default browser without passing item data.
-- Rare and magic rolls need a manual comparison. Prices are indicative. Art shared by several items, stack digits, partial caches, custom layouts and scaling can cause missed or incorrect labels. Confirm valuable trades manually. A blank game capture is not retried against the desktop.
+- Prices are indicative. Art shared by several items, stack digits, partial caches, custom layouts and scaling can cause missed or incorrect labels. Confirm valuable trades manually. A blank game capture is not retried against the desktop.
 - This is an independent project. It has no endorsement from Grinding Gear Games. Review current game rules before use.
 
 ## Verification

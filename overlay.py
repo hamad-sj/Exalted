@@ -14,6 +14,7 @@ import webbrowser
 from pathlib import Path
 
 import game
+import gear_sales
 import item_icons
 import tk_runtime
 import market
@@ -1839,7 +1840,8 @@ class Overlay:
         widget.icon_column = image  # Keep PhotoImage alive until the next panel.
 
     def show(self, title: str, body: str, near_mouse: bool = True,
-             auto_hide: bool = False, actions=None, item_icon=None, icons=None):
+             auto_hide: bool = False, actions=None, item_icon=None, icons=None,
+             compact=False, entry=None):
         """Show the panel. auto_hide=True only for final Ctrl+F
         results: arms click-to-hide (+ opt-in timeout timer).
         Any other panel (progress, price check, categories) disarms,
@@ -1847,17 +1849,30 @@ class Overlay:
         def _do():
             if not game.foreground() and not game.own_window():
                 return
-            self.title_lbl.config(text=f"Exalted — {title}")
+            self.title_lbl.config(text=title if compact else f"Exalted — {title}")
+            for widget in self.footer.winfo_children():
+                if widget not in (self.trade_btn, self.close_btn):
+                    widget.destroy()
+            if compact:
+                self.trade_btn.pack_forget()
+            elif not self.trade_btn.winfo_manager():
+                self.trade_btn.pack(side="left")
             self._icon_column(self.title_lbl, [item_icon] if item_icon else [],
                               round(self.body_fonts[0].metrics("linespace") * 1.65))
             for w in self.action_row.winfo_children():
                 w.destroy()
-            if actions:
+            if actions and not compact:
                 self.action_row.pack(before=self.footer, fill="x", padx=12, pady=(2, 0))
             else:
                 self.action_row.pack_forget()
+            if entry is not None:
+                field = tk.Entry(self.action_row, textvariable=entry, width=29,
+                                 font=self.control_font, bg="#2a2118", fg=self.FG,
+                                 insertbackground=self.FG)
+                field.pack(side="left", padx=(0, 8))
+                field.focus_set()
             for label, cmd in (actions or []):
-                tk.Button(self.action_row, text=label, command=cmd,
+                tk.Button(self.footer if compact else self.action_row, text=label, command=cmd,
                           bg="#2a2118", fg=self.ACCENT, relief="flat",
                           padx=8).pack(side="left", padx=(0, 6))
             self.root.update_idletasks()
@@ -1976,7 +1991,7 @@ class Overlay:
                           "Exalted needs an English PoE2 item description.")
                 return
             if item.rarity in ("Rare", "Magic"):
-                self.show(item.display_name, "Rolls need a manual comparison on the trade website.")
+                self._gear_check(item)
                 return
             prices = self.ninja.prices()
             icon_name = item.name if item.rarity == "Unique" else item.base_type
@@ -1995,6 +2010,47 @@ class Overlay:
             self.show("Price check", str(exc))
         finally:
             self._busy = False
+
+    def _gear_check(self, item, expanded=False, near_mouse=True):
+        league = self.cfg["league"]
+        summary, detail = gear_sales.panel(item, league, self.ninja.prices().rates, APP_DIR)
+
+        def toggle():
+            self._gear_check(item, not expanded, False)
+
+        actions = [("Collapse" if expanded else "Expand", toggle)]
+        if expanded and item.item_level and item.explicit_mods and not item.unidentified:
+            actions.append(("Record sale", lambda: self._sale_form(item)))
+        self.show(item.display_name, detail if expanded else summary,
+                  near_mouse=near_mouse, actions=actions, compact=not expanded)
+
+    def _sale_form(self, item):
+        entry = tk.StringVar(master=self.root)
+
+        def back():
+            self._gear_check(item, True, False)
+
+        def save():
+            try:
+                gear_sales.record_sale(item, self.cfg["league"], APP_DIR, entry.get())
+            except ValueError as exc:
+                form(str(exc))
+            except OSError:
+                form("Could not save the sale locally.")
+            else:
+                back()
+
+        def form(error=""):
+            from datetime import datetime
+            example = datetime.now().strftime("%Y-%m-%d %H:%M")
+            body = ("Only record this piece if it actually sold.\n"
+                    "Enter price, currency (ex, chaos, div) and local sale time.\n"
+                    f"Example   45 ex {example}\n"
+                    "Saves the item stats and transaction on this PC.")
+            self.show(item.display_name, body + ("\n" + error if error else ""),
+                      near_mouse=False, entry=entry, actions=[("Confirm sale", save), ("Cancel", back)])
+
+        form()
 
     # ---------------------------------------------------------- smart scan
     def smart_scan(self, visible=False):

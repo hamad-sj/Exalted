@@ -64,6 +64,10 @@ class ParsedItem:
     implicit_mods: list[str] = field(default_factory=list)
     explicit_mods: list[str] = field(default_factory=list)
     enchant_mods: list[str] = field(default_factory=list)
+    socket_mods: list[str] = field(default_factory=list)
+    gear_properties: dict[str, str] = field(default_factory=dict)
+    mirrored: bool = False
+    special_mods: list[str] = field(default_factory=list)
 
     @property
     def display_name(self) -> str:
@@ -143,11 +147,22 @@ def parse_item(text: str) -> ParsedItem | None:
                     item.corrupted = True
                 if low == "unidentified":
                     item.unidentified = True
+                if low == "mirrored":
+                    item.mirrored = True
+            elif low.startswith(("physical damage:", "elemental damage:", "chaos damage:",
+                                 "critical hit chance:", "attacks per second:", "armour:",
+                                 "evasion rating:", "energy shield:", "block chance:", "spirit:")):
+                key, value = ln.split(":", 1)
+                item.gear_properties[key] = value.replace("(augmented)", "").strip()
+            elif low.endswith(("(rune)", "(soul core)", "(talisman)", "(bonded)")):
+                item.socket_mods.append(_clean_mod(ln.rsplit("(", 1)[0]))
             elif low.startswith(_PROPERTY_PREFIXES):
                 continue
             elif low.startswith(("flavour text", '"')) or ln.startswith('"'):
                 continue  # flavour text
             elif seen_item_level or item.rarity in ("Currency", "Gem"):
+                if low.endswith(("(fractured)", "(desecrated)", "(crafted)", "(forgemarked)")):
+                    item.special_mods.append(low)
                 section_mods.append(ln)
             # Lines before Item Level that aren't properties are usually
             # weapon/armour stats already filtered above; ignore the rest.
@@ -160,17 +175,19 @@ def parse_item(text: str) -> ParsedItem | None:
     for section in mod_sections:
         cleaned = []
         for ln in section:
-            if ln.lower().endswith("(enchant)"):
+            if ln.lower().endswith("(implicit)"):
+                item.implicit_mods.append(_clean_mod(ln))
+            elif ln.lower().endswith("(enchant)"):
                 item.enchant_mods.append(_clean_mod(ln))
             else:
                 cleaned.append(_clean_mod(ln))
         if cleaned:
             cleaned_sections.append(cleaned)
-    if len(cleaned_sections) >= 2:
-        item.implicit_mods = cleaned_sections[0]
+    if len(cleaned_sections) >= 2 and not item.implicit_mods:
+        item.implicit_mods.extend(cleaned_sections[0])
         for s in cleaned_sections[1:]:
             item.explicit_mods.extend(s)
     elif cleaned_sections:
-        item.explicit_mods = cleaned_sections[0]
+        item.explicit_mods = [line for section in cleaned_sections for line in section]
 
     return item
