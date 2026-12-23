@@ -6,6 +6,7 @@ import json
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 import time
 import tkinter as tk
 import webbrowser
@@ -1530,24 +1531,27 @@ def loot_lines(loot: LootTracker, rates: dict,
 
 
 def exchange_lines(ninja, hotkeys: dict | None = None, icons=None) -> list[str]:
-    """Currency exchange helper body (pure — unit tested):
-    live rates, conversions, what 1 div buys, top exchange items,
-    best stackables to sell for chaos."""
+    """Estimate exchange quantities and prices from the cached snapshot."""
     rates = ninja.rates
     chaos, ex = rates.get("chaos", 0), rates.get("exalted", 0)
-    lines = [f"1 div = {chaos:.1f} chaos = {ex:.0f} ex"
-             + (f"   •   1 chaos = {ex / chaos:.1f} ex" if chaos else ""),
-             f"10 div = {10 * chaos:.0f} chaos = {10 * ex:.0f} ex   •   "
-             f"100 chaos = {100 / chaos:.2f} div" if chaos else "",
-             ""]
+    if not (chaos > 0 and ex > 0):
+        return ["Exchange rates unavailable. Run Sync.cmd, then reload prices."]
+    lines = [f"1 div ≈ {chaos:g} chaos ≈ {ex:g} ex   •   1 chaos ≈ {ex / chaos:.2f} ex",
+             f"10 div ≈ {10 * chaos:g} chaos ≈ {10 * ex:g} ex   •   "
+             f"100 chaos ≈ {100 / chaos:.2f} div", ""]
     currency = ninja.categories.get("Currency", [])
-    lines.append("— What 1 div buys —")
-    for name, value in currency[:8]:
-        if value > 0:
-            if icons is not None:
-                icons[len(lines)] = name
-            lines.append(f"{name:<34} x{1 / value:,.0f}   "
-                         f"({format_price(value, rates)} each)")
+    lines.append("— What 1 div buys (estimated whole items) —")
+    affordable = [(name, value) for name, value in currency
+                  if 0 < value <= 1 and name != "Divine Orb"]
+    if not affordable:
+        lines.append("No affordable currencies in the current snapshot.")
+    for name, value in affordable[:8]:
+        # Count whole items at the quoted price before rounding for display.
+        quantity = int(Decimal(1) / Decimal(str(value)))
+        if icons is not None:
+            icons[len(lines)] = name
+        lines.append(f"{name:<34} x{quantity:,}   "
+                     f"({format_price(value, rates)} each)")
     lines.append("")
     lines.append("— Top exchange items (all categories) —")
     everything = []
@@ -1560,9 +1564,9 @@ def exchange_lines(ninja, hotkeys: dict | None = None, icons=None) -> list[str]:
             icons[len(lines)] = name
         lines.append(f"{name:<34} {format_price(value, rates):>10}  {cat}")
     lines.append("")
-    lines.append("— Best to sell for chaos (0.5–3 chaos each) —")
+    lines.append("— Exchange items worth 0.5–3 chaos each —")
     sellable = [(n, v) for n, v, _c in everything
-                if chaos and 0.5 <= v * chaos <= 3]
+                if n != "Chaos Orb" and 0.5 <= v * chaos <= 3]
     for name, value in sorted(sellable, key=lambda r: -r[1])[:10]:
         if icons is not None:
             icons[len(lines)] = name

@@ -30,6 +30,43 @@ def test_grid_at_native_pixel_size_and_downscaled_preview():
             assert slots[-1][1] + slots[-1][3] == round(1011*scale)
 
 
+def test_exchange_one_div_filters_before_limit_and_never_rounds_up():
+    currency = [(f"Expensive {i}", 10-i) for i in range(7)]
+    currency += [("Orb of Extraction", 1.63), ("Architect's Orb", 1.18),
+                 ("Divine Orb", 1), ("Exact", 1), ("Core Destabiliser", .664),
+                 ("Crystallised Corruption", .5137), ("Quarter", .25),
+                 ("Orb", .1), ("Invalid", 0)]
+    prices = price_sources.NinjaPrices("Test", rates={"chaos": 26.62, "exalted": 304.3},
+                                      categories={"Currency": currency})
+    icons = {}
+    lines = overlay.exchange_lines(prices, icons=icons)
+    first = next(i for i, line in enumerate(lines) if "What 1 div buys" in line) + 1
+    stop = lines.index("", first)
+    assert [icons[i] for i in range(first, stop)] == [
+        "Exact", "Core Destabiliser", "Crystallised Corruption", "Quarter", "Orb"]
+    for i, qty in zip(range(first, stop), [1, 1, 1, 4, 10]):
+        assert f" x{qty} " in lines[i]
+    assert any(line.startswith("Orb of Extraction") for line in lines[stop:])
+    assert all(lines[i].startswith(name) for i, name in icons.items())
+
+
+def test_exchange_explains_empty_one_div_section():
+    prices = price_sources.NinjaPrices("Test", rates={"chaos": 25, "exalted": 300},
+                                      categories={"Currency": [("Mirror", 2000), ("Divine Orb", 1)]})
+    lines = overlay.exchange_lines(prices)
+    assert any("No affordable" in line for line in lines)
+    assert not any(" x0 " in line for line in lines)
+
+
+def test_exchange_uses_unrounded_rates_and_skips_missing_conversions():
+    prices = price_sources.NinjaPrices("Test", rates={"chaos": 26.62, "exalted": 304.3})
+    lines = overlay.exchange_lines(prices)
+    assert "26.62 chaos" in lines[0] and "304.3 ex" in lines[0] and "11.43 ex" in lines[0]
+    assert "266.2 chaos" in lines[1] and "3043 ex" in lines[1] and "3.76 div" in lines[1]
+    del prices.rates["chaos"]
+    assert "unavailable" in overlay.exchange_lines(prices)[0]
+
+
 def test_inventory_only_has_no_stash():
     im = Image.new("RGB", (2560, 1440), "#141210")
     assert stash_scan.regular_stash_slots(im) == []
