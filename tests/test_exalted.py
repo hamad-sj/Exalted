@@ -2,7 +2,7 @@ import json
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace as Box
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from PIL import Image, ImageDraw
 import game
@@ -84,7 +84,7 @@ def test_blank_capture_reports_capture_error_without_second_read():
 
 def test_blank_window_suggests_only_the_bound_visible_shortcut():
     for visible, shortcut, expected in [
-        (False, "ctrl+shift+f", "Ctrl+Shift+F"),
+        (False, "ctrl+f", "Ctrl+F"),
         (False, "alt+g", "Alt+G"),
         (False, "", None),
         (True, "alt+g", None),
@@ -205,6 +205,50 @@ def test_clipboard_sequence_and_owner():
             game.copy_item(root, answers.append)
         assert root.clipboard_get.call_count == int(accepted)
         assert bool(answers[0]) == accepted
+
+
+def test_scan_defaults_upgrade_and_custom_bindings_survive_restart():
+    with tempfile.TemporaryDirectory() as tmp, patch.object(overlay, "APP_DIR", Path(tmp)), \
+         patch.object(overlay, "CONFIG_PATH", Path(tmp) / "config.json") as path:
+        def pair():
+            keys, problems = overlay.sanitize_hotkeys(overlay.load_config())
+            assert not problems, problems
+            return keys["hotkey_visible_scan"], keys["hotkey_scan"]
+
+        assert pair() == ("ctrl+f", "ctrl+shift+f")
+        for stored, expected in [
+            ({"hotkey_scan": "ctrl+f"}, ("ctrl+f", "ctrl+shift+f")),
+            ({"hotkey_scan": "ctrl+f", "hotkey_visible_scan": "ctrl+shift+f"},
+             ("ctrl+f", "ctrl+shift+f")),
+            ({"hotkey_scan": "alt+g"}, ("ctrl+shift+f", "alt+g")),
+            ({"hotkey_scan": "ctrl+shift+f"}, ("", "ctrl+shift+f")),
+            ({"hotkey_scan": "ctrl+f", "hotkey_visible_scan": ""}, ("", "ctrl+f")),
+            ({"hotkey_scan": "ctrl+f", "hotkey_exchange": "ctrl+shift+f"}, ("", "ctrl+f")),
+        ]:
+            path.write_text(json.dumps(stored), encoding="utf-8")
+            assert pair() == expected
+            assert json.loads(path.read_text(encoding="utf-8")) == stored
+
+        # F3 can deliberately restore the old pair after the upgrade.
+        keys = dict(overlay.HOTKEY_DEFAULTS, hotkey_scan="ctrl+f",
+                    hotkey_visible_scan="ctrl+shift+f", hotkey_exchange="alt+g")
+        overlay.save_hotkeys(keys)
+        assert pair() == ("ctrl+shift+f", "ctrl+f")
+
+
+def test_scan_shortcuts_dispatch_exactly_once_to_correct_capture_mode():
+    app = overlay.Overlay.__new__(overlay.Overlay)
+    app.cfg = dict(overlay.DEFAULT_CONFIG)
+    app.hotkeys = overlay.HOTKEY_DEFAULTS
+    app.root = Mock()
+    app._capture_key = app._auto_hide_armed_at = None
+    app.smart_scan = Mock()
+    controls = game.Controls(app)
+    with patch.object(game, "foreground", return_value=2):
+        for keys in [set(), {17, 70}, set(), {17, 16, 70}, {17, 70}, set()]:
+            with patch.object(game, "down", lambda key: key in keys):
+                controls.tick()
+    assert app.smart_scan.call_args_list == [call(visible=True), call()]
 
 
 def test_held_key_does_not_repeat():

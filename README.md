@@ -8,7 +8,7 @@ An unofficial, local-first price overlay for Path of Exile 2 on Windows. **Alpha
 2. Install 64-bit [Python 3.13 for Windows](https://www.python.org/downloads/windows/) with Tcl/Tk. Enable the option to add Python to PATH. Use the English game client and install English Windows OCR for text recognition.
 3. Open **Setup.cmd** as a regular user. This creates a local virtual environment and installs pinned, hash-checked binary wheels from PyPI. Stop if a hash check fails.
 4. Open **Sync.cmd** to cache public market data and icons for **Conquerors of Wraeclast**. The first sync can take several minutes and fetch over a thousand icons. For a different league, launch **Exalted.cmd** once first, close its console, edit the `league` field in `%LOCALAPPDATA%\Exalted\config.json`, then sync.
-5. Open **Exalted.cmd** and leave its console running. Switch to PoE2, open the inventory and press **Ctrl+F**. For a quick check, hover over a known currency stack and press **Ctrl+E**. Close the console to quit.
+5. Open **Exalted.cmd** and leave its console running. Switch to PoE2 in Windowed Fullscreen on your primary display. Hide notifications and other windows, open the inventory and press **Ctrl+F** for one visible scan. For a quick check, hover over a known currency stack and press **Ctrl+E**. Close the console to quit.
 
 The overlay works from the local cache. Run **Sync.cmd** again for newer data, then press **Ctrl+Shift+R** to reload prices. Restart after changing leagues or replacing icons. Sync respects a minimum one-hour price cache and reuses downloaded icons.
 
@@ -28,8 +28,8 @@ Sync compares each name and image URL against the market data. It copies matchin
 
 | Key | Action |
 | --- | --- |
-| Ctrl+F | Capture the game window once. Look for inventory, stash, or reward items and label recognized matches. |
-| Ctrl+Shift+F | Optional visible scan for blank window captures. Reads the primary display once, only when the focused game fills it. Close other visible windows first. |
+| Ctrl+F | Scan the visible primary display once while the focused game fills it. Label recognized inventory, stash and reward items. |
+| Ctrl+Shift+F | Scan only the game window once. Some graphics configurations return a blank frame. |
 | Ctrl+E | Ask the game to copy the hovered item once, then look up the stack locally. This replaces the clipboard. |
 | F3 | Edit and save shortcuts. Keys also reach the game and may conflict with other tools. |
 | F4 | See exchange rates and stacks to consider selling for chaos. |
@@ -38,11 +38,13 @@ Sync compares each name and image URL against the market data. It copies matchin
 | Ctrl+Shift+R | Reload prices from disk. |
 | Esc or click in game | Clear scan labels. |
 
+Upgrading from the original defaults swaps the two scan shortcuts at startup. Custom and disabled scan bindings stay in place. Use **F3** to check or change either shortcut. PoE2 also receives the keys, so Ctrl+F can focus stash search.
+
 Successful hover checks add the priced stack to the loot session. Checking the same stack twice counts it twice. Scans are display-only. Reset the session from F11 when starting a new run.
 
 ## Privacy and limits
 
-- The overlay checks the foreground window title and executable name, polls configured keys while the game is active, and processes captures in memory. Ctrl+F reads only the game window. The separate Ctrl+Shift+F shortcut can include other content visible over the game on the primary display. There is no automatic switch or second capture. It uses Windows OCR locally. It checks clipboard sequence and ownership before reading copied text. The clipboard may still be saved by Windows clipboard history.
+- The overlay checks the foreground window title and executable name, polls configured keys while the game is active, and processes captures in memory. Visible scan (Ctrl+F by default) can include notifications or other content visible over the game on the primary display. Window scan (Ctrl+Shift+F by default) reads only the game window. There is no automatic switch or second capture. It uses Windows OCR locally. It checks clipboard sequence and ownership before reading copied text. The clipboard may still be saved by Windows clipboard history.
 - Settings, price snapshots, icons, recognition templates and loot history stay in `%LOCALAPPDATA%\Exalted`. Delete that directory to reset all local state, including loot. No administrator rights, session cookies, process memory reads, global keyboard hooks, telemetry or automatic code updates are required.
 - The separate sync script sends public HTTPS requests to `poe.ninja`, `assets.poe.ninja` and `web.poecdn.com`. These services can see normal network metadata such as your IP address. Screenshots and clipboard text are excluded. The **Open trade website** button opens the official site in your default browser without passing item data.
 - Rare and magic rolls need a manual comparison. Prices are indicative. Art shared by several items, stack digits, partial caches, custom layouts and scaling can cause missed or incorrect labels. Confirm valuable trades manually. A blank game capture is not retried against the desktop.

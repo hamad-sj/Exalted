@@ -45,8 +45,9 @@ LOOT_PATH = APP_DIR / "loot_session.json"
 DEFAULT_CONFIG = {
     "league": market.DEFAULT_LEAGUE,
     "hotkey_price_check": "ctrl+e",
-    "hotkey_scan": "ctrl+f",
-    "hotkey_visible_scan": "ctrl+shift+f",
+    "scan_bindings_version": 2,
+    "hotkey_scan": "ctrl+shift+f",
+    "hotkey_visible_scan": "ctrl+f",
     "hotkey_currency": "f6",
     "hotkey_expedition": "f7",
     "hotkey_ritual": "f8",
@@ -85,13 +86,32 @@ DEFAULT_CONFIG = {
 }
 
 
+def _upgrade_scan_bindings(stored):
+    """Apply the new pair in memory only for untouched legacy scan keys."""
+    if "scan_bindings_version" in stored:
+        return
+    # Profiles created before visible scan only saved the window shortcut.
+    taken = {normalize_hotkey(stored.get(key)) for key, _ in HOTKEY_ACTIONS
+             if key not in ("hotkey_scan", "hotkey_visible_scan")}
+    window = normalize_hotkey(stored.setdefault(
+        "hotkey_scan", "" if "ctrl+f" in taken else "ctrl+f"))
+    taken.add(window)
+    visible = normalize_hotkey(stored.setdefault(
+        "hotkey_visible_scan", "" if "ctrl+shift+f" in taken else "ctrl+shift+f"))
+    if window == "ctrl+f" and visible == "ctrl+shift+f" and visible not in taken:
+        stored["hotkey_scan"] = DEFAULT_CONFIG["hotkey_scan"]
+        stored["hotkey_visible_scan"] = DEFAULT_CONFIG["hotkey_visible_scan"]
+
+
 def load_config() -> dict:
     APP_DIR.mkdir(parents=True, exist_ok=True)
     cfg = dict(DEFAULT_CONFIG)
     if CONFIG_PATH.exists():
         try:
             stored = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-            cfg.update({k: v for k, v in stored.items() if k in cfg or k == "stash_grid"})
+            if isinstance(stored, dict):
+                _upgrade_scan_bindings(stored)
+                cfg.update({k: v for k, v in stored.items() if k in cfg or k == "stash_grid"})
         except (OSError, json.JSONDecodeError):
             pass
     else:
@@ -107,7 +127,8 @@ def load_config() -> dict:
 # (config key, label shown in the editor). Order = editor order.
 HOTKEY_ACTIONS = (
     ("hotkey_price_check", "Price check (hover item)"),
-    ("hotkey_scan", "Smart scan (stash / reward / printed)"),
+    ("hotkey_visible_scan", "Smart scan (visible primary display)"),
+    ("hotkey_scan", "Smart scan (game window only)"),
     ("hotkey_exchange", "Currency exchange helper"),
     ("hotkey_currency", "Currency panel"),
     ("hotkey_expedition", "Expedition panel"),
@@ -119,7 +140,6 @@ HOTKEY_ACTIONS = (
     ("hotkey_refresh_prices", "Reload prices"),
     ("hotkey_hide", "Hide panel / labels"),
     ("hotkey_settings", "Keybind settings"),
-    ("hotkey_visible_scan", "Visible scan (primary display, fullscreen game only)"),
 )
 HOTKEY_DEFAULTS = {k: DEFAULT_CONFIG[k] for k, _ in HOTKEY_ACTIONS}
 _MODIFIERS = ("ctrl", "alt", "shift", "win")
@@ -319,6 +339,8 @@ def save_hotkeys(hotkeys: dict, path=None) -> None:
             data = {}
     except (OSError, json.JSONDecodeError):
         data = {}
+    # A user may intentionally restore the legacy pair in F3.
+    data["scan_bindings_version"] = DEFAULT_CONFIG["scan_bindings_version"]
     for config_key, _label in HOTKEY_ACTIONS:
         data[config_key] = hotkeys.get(config_key, "")
     path.write_text(json.dumps(data, indent=2) + "\n",
@@ -2442,7 +2464,7 @@ class Overlay:
                               f"{ocr_error}\n\n{icon_error}", auto_hide=True)
                     return False
                 body = ("Nothing priced found on screen.\n\n"
-                        "Ctrl+F auto-detects stash / reward / printed "
+                        "Smart scan auto-detects stash / reward / printed "
                         "windows. Gear rewards aren't icon-priced — "
                         "hover + Ctrl+E for those.")
                 pill = [(img.width // 2, img.height - 40,
@@ -2656,8 +2678,7 @@ class Overlay:
                         return False  # smart-scan fallback will run
                     self.show("Stash scan",
                               "No occupied stash slots detected.\n\n"
-                              "Open your stash (any tab) and press "
-                              "Ctrl+F again.", auto_hide=True)
+                              "Open your stash (any tab) and scan again.", auto_hide=True)
                     return False
             except StashScanUnavailable as e:
                 self.show("Stash scan unavailable", str(e), auto_hide=True)
@@ -3094,6 +3115,9 @@ class Overlay:
             print(f"[keybinds] {problem}")
         self._register_hotkeys()
         print(f"Exalted running — league: {self.cfg['league']}")
+        if self.hotkeys.get("hotkey_visible_scan"):
+            print("Visible scan reads the primary display once while PoE2 fills it. "
+                  "Hide notifications and other windows first.")
         for config_key, label in HOTKEY_ACTIONS:
             print(f"  {display_hotkey(self.hotkeys.get(config_key, '')):<16} {label}")
             for warn in hotkey_warnings(
