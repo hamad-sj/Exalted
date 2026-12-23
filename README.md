@@ -29,6 +29,7 @@ Sync compares each name and image URL against the market data. It copies matchin
 | Key | Action |
 | --- | --- |
 | Ctrl+F | Capture the game window once. Look for inventory, stash, or reward items and label recognized matches. |
+| Ctrl+Shift+F | Optional visible scan for blank window captures. Reads the primary display once, only when the focused game fills it. Close other visible windows first. |
 | Ctrl+E | Ask the game to copy the hovered item once, then look up the stack locally. This replaces the clipboard. |
 | F3 | Edit and save shortcuts. Keys also reach the game and may conflict with other tools. |
 | F4 | See exchange rates and stacks to consider selling for chaos. |
@@ -41,7 +42,7 @@ Successful hover checks add the priced stack to the loot session. Checking the s
 
 ## Privacy and limits
 
-- The overlay checks the foreground window title and executable name, polls configured keys while the game is active, and processes captures in memory. It uses Windows OCR locally. It checks clipboard sequence and ownership before reading copied text. The clipboard may still be saved by Windows clipboard history.
+- The overlay checks the foreground window title and executable name, polls configured keys while the game is active, and processes captures in memory. Ctrl+F reads only the game window. The separate Ctrl+Shift+F shortcut can include other content visible over the game on the primary display. There is no automatic switch or second capture. It uses Windows OCR locally. It checks clipboard sequence and ownership before reading copied text. The clipboard may still be saved by Windows clipboard history.
 - Settings, price snapshots, icons, recognition templates and loot history stay in `%LOCALAPPDATA%\Exalted`. Delete that directory to reset all local state, including loot. No administrator rights, session cookies, process memory reads, global keyboard hooks, telemetry or automatic code updates are required.
 - The separate sync script sends public HTTPS requests to `poe.ninja`, `assets.poe.ninja` and `web.poecdn.com`. These services can see normal network metadata such as your IP address. Screenshots and clipboard text are excluded. The **Open trade website** button opens the official site in your default browser without passing item data.
 - Rare and magic rolls need a manual comparison. Prices are indicative. Art shared by several items, stack digits, partial caches, custom layouts and scaling can cause missed or incorrect labels. Confirm valuable trades manually. A blank game capture is not retried against the desktop.

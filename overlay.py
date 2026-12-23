@@ -46,6 +46,7 @@ DEFAULT_CONFIG = {
     "league": market.DEFAULT_LEAGUE,
     "hotkey_price_check": "ctrl+e",
     "hotkey_scan": "ctrl+f",
+    "hotkey_visible_scan": "ctrl+shift+f",
     "hotkey_currency": "f6",
     "hotkey_expedition": "f7",
     "hotkey_ritual": "f8",
@@ -118,6 +119,7 @@ HOTKEY_ACTIONS = (
     ("hotkey_refresh_prices", "Reload prices"),
     ("hotkey_hide", "Hide panel / labels"),
     ("hotkey_settings", "Keybind settings"),
+    ("hotkey_visible_scan", "Visible scan (primary display, fullscreen game only)"),
 )
 HOTKEY_DEFAULTS = {k: DEFAULT_CONFIG[k] for k, _ in HOTKEY_ACTIONS}
 _MODIFIERS = ("ctrl", "alt", "shift", "win")
@@ -1012,7 +1014,7 @@ def stash_retry_min_matches(stash_slots, img_width, stash_priced):
         return 2
     return 1
 
-def merge_retry_label_results(first, retry, img_width):
+def merge_retry_label_results(first, retry, img_width, img_height=None):
     """Merge a winning smart-scan retry with the first pass.
 
     first/retry are _show_scan_results argument tuples (specs,
@@ -1026,9 +1028,8 @@ def merge_retry_label_results(first, retry, img_width):
     empty and the flush showed only the last pending result).
 
     Inventory specs are the ones anchored in the fixed inventory
-    region (right panel; INVENTORY_REGION starts at 0.72w, so
-    0.70w is a safe floor — stash and reward windows never reach
-    it). A first-pass inventory spec is carried over unless the
+    region (the width of the right panel scales with height).
+    A first-pass inventory spec is carried over unless the
     retry already drew a spec at nearly the same anchor (its
     own inventory scan worked — no double pills). Totals: the
     retry's, plus the first pass's "Inventory:" pill when the
@@ -1037,7 +1038,7 @@ def merge_retry_label_results(first, retry, img_width):
     title/body: the retry's. Pure — unit tested."""
     f_specs, f_unrec, f_totals, _f_title, _f_body = first
     r_specs, r_unrec, r_totals, r_title, r_body = retry
-    inv_x = img_width * 0.70
+    inv_x = img_width - 900 * img_height / 1440 if img_height else img_width * 0.70
     specs = list(r_specs)
     for s in f_specs:
         if s[0] >= inv_x and not any(
@@ -1862,7 +1863,7 @@ class Overlay:
             self._busy = False
 
     # ---------------------------------------------------------- smart scan
-    def smart_scan(self):
+    def smart_scan(self, visible=False):
         """Ctrl+F: one screenshot, auto-detect window.
 
         Probes the screenshot (stash-region slots + inventory
@@ -1887,8 +1888,8 @@ class Overlay:
             if busy:
                 print("[smart] press ignored, scan already running")
                 return
-            print("[smart] press, scanning (old labels kept)")
-            threading.Thread(target=self._smart_worker,
+            print("[smart] capture source:", "primary display" if visible else "game window")
+            threading.Thread(target=self._smart_worker, args=(visible,),
                              daemon=True).start()
         try:
             self.root.after(0, _start)
@@ -1896,7 +1897,7 @@ class Overlay:
             if busy:
                 return
             self.hide()
-            threading.Thread(target=self._smart_worker,
+            threading.Thread(target=self._smart_worker, args=(visible,),
                              daemon=True).start()
         return
 
@@ -1907,12 +1908,13 @@ class Overlay:
     def stash_scan(self):
         return self.smart_scan()
 
-    def _smart_worker(self):
+    def _smart_worker(self, visible=False):
         _t0 = time.monotonic()
         try:
             try:
-                img = capture_screen()
+                img = capture_screen(visible=visible)
             except ScanUnavailable as e:
+                print(f"[smart] capture unavailable: {e}")
                 self.show("Smart scan unavailable", str(e),
                           auto_hide=True)
                 return
@@ -1969,7 +1971,7 @@ class Overlay:
                                        img.width,
                                        inventory_slots=inv_evidence,
                                        img_height=img.height)
-            print(f"[smart] mode={mode} stash_slots={len(stash_slots)} "
+            print(f"[smart] frame={img.width}x{img.height} mode={mode} stash_slots={len(stash_slots)} "
                   f"inventory={inventory} inv_slots={len(inv_slots)} "
                   f"inv_aligned={aligned_inv}")
             # Printed-panel probe BEFORE any stash draw (video82):
@@ -2013,7 +2015,7 @@ class Overlay:
                     final = pending[-1]
                     for earlier in pending[:-1]:
                         final = merge_retry_label_results(
-                            earlier, final, img.width)
+                            earlier, final, img.width, img.height)
                     self._show_scan_results(*final)
             def _discard_pending():
                 self._pending_scan_results = []
@@ -2105,10 +2107,17 @@ class Overlay:
                                            report_empty=False,
                                            inventory_only=True)
                 elif not priced:
-                    print("[smart] reward pass empty, no plausible "
-                          "stash panel; not falling back")
                     _discard_pending()
-                    self._scan_worker(img, report_empty=True)
+                    # A dim grid can miss the line threshold with only one
+                    # or two aligned cells. Require a price before showing
+                    # a fallback inventory, and reuse the original frame.
+                    if aligned_inv and aligned_inv * 2 >= len(inv_slots):
+                        print("[smart] checking sparse inventory on same frame")
+                        priced = self._stash_worker(
+                            img, [], report_empty=False,
+                            inventory_only=True, require_price=True)
+                    if not priced:
+                        self._scan_worker(img, report_empty=True)
                 elif 1 <= priced <= 2 and len(stash_slots) >= 6:
                     print("[smart] reward pass sparse, stash retry "
                           "(same screenshot)")
@@ -2516,7 +2525,7 @@ class Overlay:
     # ---------------------------------------------------------- stash pass
     def _stash_worker(self, img=None, stash_slots=None,
                       report_empty=True, inventory_only=False,
-                      min_matches=1):
+                      min_matches=1, require_price=False):
         """Stash+inventory pass. Returns True if anything priced.
 
         inventory_only: Ctrl+F with only the inventory open — skip
@@ -2602,6 +2611,8 @@ class Overlay:
                     inv_future = pool.submit(scan_inventory_part)
                     result, mode = stash_future.result()
                     inv_result = inv_future.result()
+                if require_price and not (inv_result and inv_result["total_value"] > 0):
+                    return 0
                 # Near-misses of this pass: the reward retry on
                 # the same screenshot promotes the ones both
                 # passes agree on (near_miss_agreement).
@@ -2875,6 +2886,7 @@ class Overlay:
         return {
             "hotkey_price_check": self.price_check,
             "hotkey_scan": self.smart_scan,
+            "hotkey_visible_scan": lambda: self.smart_scan(visible=True),
             "hotkey_exchange": self.exchange_panel,
             "hotkey_currency": self.currency_panel,
             "hotkey_expedition": self.expedition_panel,

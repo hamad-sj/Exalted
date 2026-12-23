@@ -687,11 +687,11 @@ def capture_origin():
     return (CAPTURE_ORIGIN[0], CAPTURE_ORIGIN[1], w, h)
 
 
-def capture_screen():
+def capture_screen(visible=False):
     import game
     global CAPTURE_ORIGIN, CAPTURE_SIZE
     try:
-        frame, CAPTURE_ORIGIN = game.grab()
+        frame, CAPTURE_ORIGIN = game.grab(visible=visible)
     except Exception as exc:
         raise ScanUnavailable(str(exc)) from exc
     CAPTURE_SIZE = frame.size

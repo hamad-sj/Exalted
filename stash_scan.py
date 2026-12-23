@@ -2594,7 +2594,7 @@ def _ink_components(ink):
     return sorted(comps)
 
 
-def _digit_scores(cell_rgb):
+def _digit_scores(cell_rgb, recover=False):
     """Per-component digit-template correlations, or None.
 
     One 10-score row per segmented digit component in the
@@ -2609,8 +2609,25 @@ def _digit_scores(cell_rgb):
         np = _require_numpy()
         a = np.asarray(crop.convert("RGB")).astype(np.int16)
         mn, mx = a.min(axis=2), a.max(axis=2)
-        ink = _digit_components_only((mn > 140) & ((mx - mn) < 45))
+        threshold = 130 if recover else 140
+        ink = _digit_components_only((mn > threshold) & ((mx - mn) < 45))
         comps = _ink_components(ink)
+        if recover:
+            # Anti-aliased strokes can split a digit at the normal cutoff.
+            # Require a group of aligned digits near the left edge. A bright
+            # spot on a gold icon often forms an extra, off-baseline glyph.
+            if not comps or comps[0][0] > crop.width * 0.25:
+                return None
+            _, top, _, bottom = comps[0]
+            tolerance = max(1, round(crop.height * 0.10))
+            aligned = [box for box in comps if abs(box[1] - top) <= tolerance
+                       and abs(box[3] - bottom) <= tolerance]
+            if len(aligned) < 2 or aligned != comps[:len(aligned)]:
+                return None
+            if any(not 0 <= b[0] - a[2] <= crop.height * 0.30
+                   for a, b in zip(aligned, aligned[1:])):
+                return None
+            comps = aligned
         if not comps or len(comps) > 4:
             return None
         templates = _digit_templates()
@@ -2638,7 +2655,13 @@ def read_stack_count(cell_rgb) -> int | None:
     (essence-tab ghosts) score far below that and fall through
     to OCR / count 1 instead of inventing a number.
     """
-    rows = _digit_scores(cell_rgb)
+    value = _read_digit_rows(_digit_scores(cell_rgb), cell_rgb.height)
+    if value is not None:
+        return value
+    return _read_digit_rows(_digit_scores(cell_rgb, recover=True), cell_rgb.height)
+
+
+def _read_digit_rows(rows, height):
     if not rows:
         return None
     np = _require_numpy()
@@ -2647,7 +2670,7 @@ def read_stack_count(cell_rgb) -> int | None:
     # 2026-12-21 second-monitor shot) vs >=0.91 at 1440p, so the
     # 0.75 bar rejected every stack -> unit prices. Small cells
     # (<64px, i.e. below ~1280p) use 0.60; margin gate unchanged.
-    bar = 0.60 if cell_rgb.size[1] < 64 else 0.75
+    bar = 0.60 if height < 64 else 0.75
     digits = []
     for scores in rows:
         order = np.argsort(-scores)
@@ -2655,6 +2678,8 @@ def read_stack_count(cell_rgb) -> int | None:
         if best < bar or best - second < 0.12:
             return None
         digits.append(str(int(order[0])))
+    if digits[0] == "0":
+        return None
     value = int("".join(digits))
     return value if 1 <= value <= 5000 else None
 
@@ -2873,7 +2898,14 @@ def ocr_stack_counts(cell_imgs, ocr_boxes_fn=None,
             targets = list(pending)
         if not targets:
             continue
-        crops = [(i, _stack_crop(cell_imgs[i], corner)) for i in targets]
+        # Windows OCR can ignore a single column of isolated digits.
+        # Keep another count as visual context, but never use its OCR result.
+        sheet_indices = targets
+        context = None
+        if corner == "tl" and len(targets) == 1 and len(cell_imgs) > 1:
+            context = 0 if targets[0] else 1
+            sheet_indices = sorted([context, targets[0]])
+        crops = [(i, _stack_crop(cell_imgs[i], corner)) for i in sheet_indices]
         crops = [(i, c) for i, c in crops if c is not None]
         if not crops:
             continue
@@ -2901,6 +2933,8 @@ def ocr_stack_counts(cell_imgs, ocr_boxes_fn=None,
             print(f"[stash] count OCR failed: {result['error']!r}")
         found = _counts_from_boxes(result.get("boxes", []), prepped,
                                    tile_w, tile_h, cols, content_rows)
+        if context is not None:
+            found.pop(context, None)
         # Cross-check top-left OCR counts against digit templates
         # (38 read as 89 inflated a pill to 1.36 div, 2026-12-20).
         # Bottom-left reads have no template layout to check.
@@ -3198,6 +3232,10 @@ def detect_slots(img, region=(0.0, 0.105, 0.262, 0.86),
     width, height = img.size
     scale = height / _REF_H
     x0, y0 = int(width * region[0]), int(height * region[1])
+    if region == INVENTORY_REGION:
+        # UI cells scale with height. At 2560x1440 the grid starts at
+        # x=1693, so the old 72% crop missed the first two columns.
+        x0 = max(0, width - round(900 * scale))
     # Navy components are geometry-independent: cache per screenshot
     # (Ctrl+F re-detects the same image at 5 geometries).
     cache_key = (img.size, tuple(region))
@@ -4993,7 +5031,7 @@ def scan_inventory(img, names, matrix, price_lookup, coarse=None,
         result = scan_slots(img, slots, names, matrix, price_lookup,
                             coarse=coarse, progress=progress,
                             template_meta=template_meta)
-        if result["occupied_cells"] >= 3:
+        if result["matches"] or result["occupied_cells"] >= 3:
             return result
     slots = detect_slots(img, INVENTORY_REGION, INVENTORY_GEOMETRY)
     if not slots:

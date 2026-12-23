@@ -63,18 +63,31 @@ def foreground():
     return None
 
 
-def grab():
+def grab(visible=False):
     from PIL import ImageGrab
     hwnd = foreground()
     rect = w.RECT()
     if not hwnd or not u.GetWindowRect(hwnd, ct.byref(rect)):
         raise RuntimeError("Focus Path of Exile 2 first.")
-    # One window capture. Never fall back to the desktop.
-    frame = ImageGrab.grab(window=hwnd)
+    # Never retry a capture automatically. The separate visible-scan
+    # shortcut is limited to a game covering the entire primary monitor.
+    if visible:
+        bounds = (rect.left, rect.top, rect.right, rect.bottom)
+        primary = (0, 0, u.GetSystemMetrics(0), u.GetSystemMetrics(1))
+        if bounds != primary or foreground() != hwnd:
+            raise RuntimeError("Visible scan requires PoE2 in Windowed Fullscreen on the primary display.")
+        frame = ImageGrab.grab(bbox=bounds, all_screens=False, include_layered_windows=False)
+    else:
+        frame = ImageGrab.grab(window=hwnd)
     if foreground() != hwnd:
         raise RuntimeError("Focus changed during scan.")
     if frame.size != (rect.right-rect.left, rect.bottom-rect.top):
         raise RuntimeError("Use Windowed Fullscreen at native resolution.")
+    if all(high - low <= 2 for low, high in frame.getextrema()):
+        raise RuntimeError(
+            "The game window returned a blank image.\n"
+            "Check Windowed Fullscreen, wait until the inventory is visible, "
+            "then scan again.")
     return frame, (rect.left, rect.top)
 
 

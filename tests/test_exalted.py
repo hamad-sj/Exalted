@@ -35,6 +35,118 @@ def test_inventory_only_has_no_stash():
     assert stash_scan.regular_stash_slots(im) == []
 
 
+def test_fallback_sees_first_two_inventory_columns_at_16_9():
+    for width, height in [(2560, 1440), (2048, 1152), (1920, 1080)]:
+        scale = height / 1440
+        im = Image.new("RGB", (width, height), "#131311")
+        draw = ImageDraw.Draw(im)
+        for x, y in [(1697, 790), (1768, 932)]:
+            draw.rectangle(tuple(round(i * scale) for i in (x, y, x+66, y+66)),
+                           fill="#040628")
+        slots = stash_scan.detect_slots(im, stash_scan.INVENTORY_REGION,
+                                        stash_scan.INVENTORY_GEOMETRY)
+        assert len(slots) == 2 and overlay.inventory_slots_aligned(slots,width,height) == 2
+        stash_scan.release_frames()
+
+
+def test_lone_inventory_match_survives_empty_fallback():
+    result = {"occupied_cells":1, "matches":[{"name":"Exalted Orb"}]}
+    with patch.object(stash_scan,"detect_inventory_slots",return_value=[(1693,786,70,70)]), \
+         patch.object(stash_scan,"scan_slots",return_value=result), \
+         patch.object(stash_scan,"detect_slots",return_value=[]) as fallback:
+        assert stash_scan.scan_inventory(Mock(),[],None,None) is result
+        fallback.assert_not_called()
+
+
+def test_retry_keeps_first_inventory_column_at_1440p():
+    label = (1763,856,"1 ex","#ffffff")
+    first = ([label], [], [], "Inventory", "")
+    retry = ([], [], [], "Rewards", "")
+    assert overlay.merge_retry_label_results(first,retry,2560,1440)[0] == [label]
+
+
+def test_blank_capture_reports_capture_error_without_second_read():
+    def bounds(hwnd, rect):
+        rect._obj.right = 2560
+        rect._obj.bottom = 1440
+        return True
+    with patch.object(game, "u", Box(GetWindowRect=bounds), create=True), \
+         patch.object(game, "foreground", return_value=22), \
+         patch("PIL.ImageGrab.grab", return_value=Image.new("RGB",(2560,1440))) as grab:
+        try:
+            screen_scan.capture_screen()
+        except screen_scan.ScanUnavailable as exc:
+            assert "blank image" in str(exc)
+        else:
+            raise AssertionError("Blank capture was treated as an empty inventory")
+        grab.assert_called_once_with(window=22)
+
+
+def test_visible_capture_requires_primary_fullscreen_and_stable_focus():
+    for width, focus, expected_reads, success in [
+        (1920, [22], 0, False),
+        (2560, [22, None], 0, False),
+        (2560, [22, 22, None], 1, False),
+        (2560, [22, 22, 22], 1, True),
+    ]:
+        def bounds(hwnd, rect):
+            rect._obj.right = width
+            rect._obj.bottom = 1440
+            return True
+        api = Box(GetWindowRect=bounds, GetSystemMetrics=lambda n: (2560,1440)[n])
+        frame = Image.new("RGB", (2560,1440))
+        frame.putpixel((100,100), (220,220,220))
+        with patch.object(game, "u", api, create=True), \
+             patch.object(game, "foreground", side_effect=focus), \
+             patch("PIL.ImageGrab.grab", return_value=frame) as grab:
+            try:
+                captured, origin = game.grab(visible=True)
+            except RuntimeError:
+                assert not success
+            else:
+                assert success and captured is frame and origin == (0,0)
+            assert grab.call_count == expected_reads
+            if expected_reads:
+                grab.assert_called_once_with(bbox=(0,0,2560,1440), all_screens=False,
+                                             include_layered_windows=False)
+
+
+def test_stack_recovery_discards_off_baseline_icon_highlight():
+    # Two faint glyphs followed by a bright patch on the icon.
+    im = Image.new("RGB", (70,70))
+    draw = ImageDraw.Draw(im)
+    for x, y, value in [(4,7,135), (14,7,210), (26,2,230)]:
+        draw.rectangle((x,y,x+6,y+12), outline=(value,)*3, width=2)
+    assert len(stash_scan._digit_scores(im, recover=True)) == 2
+    # Reject a possible missing middle digit instead of joining across it.
+    draw.rectangle((13,5,22,22), fill="black")
+    assert stash_scan._digit_scores(im, recover=True) is None
+
+
+def test_ocr_context_does_not_replace_a_known_stack():
+    cells = [Image.new("RGB", (70,70)) for _ in range(2)]
+    def boxes(sheet):
+        w = sheet.width // stash_scan.COUNT_SHEET_COLS
+        return [("99",25,25,20,30), ("9",w+25,25,15,30)]
+    with patch.object(stash_scan, "read_stack_count", side_effect=[20,None]):
+        assert stash_scan.ocr_stack_counts(cells, ocr_boxes_fn=boxes) == [20,9]
+
+
+def test_sparse_inventory_after_empty_reward_uses_one_capture():
+    img = Image.new("RGB", (2560,1440))
+    app = Box(ninja=Mock(), _left_panel_printed_matches=Mock(return_value=[]),
+              _stash_worker=Mock(return_value=1), _scan_worker=Mock(return_value=0), show=Mock())
+    with patch.object(overlay,"capture_screen",return_value=img) as grab, \
+         patch.object(overlay,"detect_slots",side_effect=lambda im,*a: [(2046,1068,70,70)] if a else []), \
+         patch.object(overlay,"detect_inventory_slots",return_value=[]):
+        overlay.Overlay._smart_worker(app, visible=True)
+    app._stash_worker.assert_called_once_with(img, [], report_empty=False,
+                                              inventory_only=True, require_price=True)
+    app._scan_worker.assert_called_once()
+    app.show.assert_not_called()
+    grab.assert_called_once_with(visible=True)
+
+
 def test_no_capture_without_focus():
     with patch.object(game, "foreground", return_value=None), patch("PIL.ImageGrab.grab") as grab:
         try:
