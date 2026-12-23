@@ -63,6 +63,10 @@ def foreground():
     return None
 
 
+class BlankFrameError(RuntimeError):
+    """The capture succeeded but contained no usable pixels."""
+
+
 def grab(visible=False):
     from PIL import ImageGrab
     hwnd = foreground()
@@ -84,10 +88,10 @@ def grab(visible=False):
     if frame.size != (rect.right-rect.left, rect.bottom-rect.top):
         raise RuntimeError("Use Windowed Fullscreen at native resolution.")
     if all(high - low <= 2 for low, high in frame.getextrema()):
-        raise RuntimeError(
-            "The game window returned a blank image.\n"
-            "Check Windowed Fullscreen, wait until the inventory is visible, "
-            "then scan again.")
+        source = "Visible scan" if visible else "Game window capture"
+        raise BlankFrameError(
+            f"{source} returned a blank image.\n"
+            "Use Windowed Fullscreen and wait for the inventory to appear.")
     return frame, (rect.left, rect.top)
 
 

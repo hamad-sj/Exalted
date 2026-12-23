@@ -518,7 +518,7 @@ def total_pill_specs(entries, img_size, rates):
     height. Its style is (font_size, box_height): the box is
     EXACTLY the gold counter box's height (Pierre, 2026-12-19:
     same box size as the gold), y = box center on the gold row.
-    With no slots (empty tab / panel not detected) the fallback
+    Only positive estimates get a pill. With no slot coordinates the fallback
     fraction of the screen is used for "below".
     Text uses Pierre's price rule via format_price."""
     width, height = img_size
@@ -527,7 +527,9 @@ def total_pill_specs(entries, img_size, rates):
     for entry in entries:
         label, result, (fx, fy) = entry[:3]
         placement = entry[3] if len(entry) > 3 else "below"
-        total = result["total_value"] if result else 0.0
+        if not result or result["total_value"] <= 0:
+            continue
+        total = result["total_value"]
         text = f"{label}: {format_total_price(total, rates)}"
         style = None
         if placement == "stash":
@@ -1915,7 +1917,14 @@ class Overlay:
                 img = capture_screen(visible=visible)
             except ScanUnavailable as e:
                 print(f"[smart] capture unavailable: {e}")
-                self.show("Smart scan unavailable", str(e),
+                message = str(e)
+                if not visible and isinstance(e.__cause__, game.BlankFrameError):
+                    shortcut = self.hotkeys.get("hotkey_visible_scan")
+                    if shortcut:
+                        message += (
+                            f"\n{display_hotkey(shortcut)} scans the visible primary display once."
+                            "\nHide other windows and notifications first.")
+                self.show("Smart scan unavailable", message,
                           auto_hide=True)
                 return
             img = mask_pill_rects(
@@ -2672,24 +2681,30 @@ class Overlay:
                     out.append(f"…and {len(res['matches']) - top_n} more")
                 if not res["matches"]:
                     out.append("Slots found but no icons recognized.")
-                out.append(f"{title} total: "
-                           f"{format_total_price(res['total_value'], ninja.rates)}")
+                if res["total_value"] > 0:
+                    out.append(f"{title} total: "
+                               f"{format_total_price(res['total_value'], ninja.rates)}")
                 out.append(f"{res['occupied_cells']} occupied slots, "
                            f"{res['unmatched_cells']} unrecognized "
                            f"(gear/rare icons aren't priced)")
                 return out
 
-            if inventory_only:
+            inventory_panel = inventory_only or (
+                inv_result is not None and not (result and result["matches"]))
+            if inventory_panel:
                 lines = section("Inventory", inv_result, 20)
             else:
                 lines = section("Stash tab", result, 20)
+                if inv_result:
+                    lines.append("")
+                    lines += section("Inventory", inv_result, 12)
+            if (result and result["total_value"] > 0
+                    and inv_result and inv_result["total_value"] > 0):
+                combined = result["total_value"] + inv_result["total_value"]
                 lines.append("")
-                lines += section("Inventory", inv_result, 12)
-            combined = ((result["total_value"] if result else 0)
-                        + (inv_result["total_value"] if inv_result else 0))
+                lines.append(f"Combined total: "
+                             f"{format_total_price(combined, ninja.rates)} • {mode}")
             lines.append("")
-            lines.append(f"Combined total: "
-                         f"{format_total_price(combined, ninja.rates)} • {mode}")
             lines.append("Estimate only — Ctrl+E anything valuable to confirm.")
             priced = (len(result["matches"]) if result else 0) \
                 + (len(inv_result["matches"]) if inv_result else 0)
@@ -2733,9 +2748,11 @@ class Overlay:
                  [("Stash", result, (0.13, 0.78), "stash"),
                   ("Inventory", inv_result, (0.82, 0.86), "gold")]),
                 img.size, ninja.rates)
+            if not (specs or unrec or totals):
+                totals = [(img.width // 2, img.height - 40, "No priced items found")]
             self._show_scan_results(
                 specs, unrec, totals,
-                "Inventory scan" if inventory_only else "Stash scan",
+                "Inventory scan" if inventory_panel else "Stash scan",
                 "\n".join(lines))
             if inventory_only:
                 # Occupied-but-unpriced (rare gear) still counts as

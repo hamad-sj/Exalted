@@ -82,6 +82,25 @@ def test_blank_capture_reports_capture_error_without_second_read():
         grab.assert_called_once_with(window=22)
 
 
+def test_blank_window_suggests_only_the_bound_visible_shortcut():
+    for visible, shortcut, expected in [
+        (False, "ctrl+shift+f", "Ctrl+Shift+F"),
+        (False, "alt+g", "Alt+G"),
+        (False, "", None),
+        (True, "alt+g", None),
+    ]:
+        app = Box(hotkeys={"hotkey_visible_scan": shortcut}, show=Mock())
+        with patch.object(game, "grab", side_effect=game.BlankFrameError("blank image")) as grab:
+            overlay.Overlay._smart_worker(app, visible=visible)
+        grab.assert_called_once_with(visible=visible)
+        title, message = app.show.call_args.args
+        assert title == "Smart scan unavailable"
+        if expected:
+            assert expected in message and "primary display" in message
+        else:
+            assert message == "blank image"
+
+
 def test_visible_capture_requires_primary_fullscreen_and_stable_focus():
     for width, focus, expected_reads, success in [
         (1920, [22], 0, False),
@@ -250,6 +269,61 @@ def test_best_pick_and_totals():
         ("Inventory", {"total_value":1}, (0,0), "gold")], (2560,1440), {})
     assert 420 < totals[0][0] < 460 and 1011 < totals[0][1] < 1100
     assert 2000 < totals[1][0] < 2200 and 1150 < totals[1][1] < 1200
+
+
+def test_inventory_scan_never_assigns_a_price_to_an_absent_stash():
+    inventory = {"total_value": .4}
+    for stash in (None, {"total_value": 0, "matches": []}):
+        totals = overlay.total_pill_specs([
+            ("Stash", stash, (0, 0), "stash"),
+            ("Inventory", inventory, (0, 0), "gold")],
+            (2560, 1440), {"chaos": 25, "exalted": 300})
+        assert len(totals) == 1 and totals[0][2].startswith("Inventory: 10 chaos")
+
+
+def test_tiny_positive_stash_total_survives_without_inventory():
+    totals = overlay.total_pill_specs([
+        ("Stash", {"total_value": .00001}, (0, 0), "stash"),
+        ("Inventory", None, (0, 0), "gold")],
+        (2560, 1440), {"chaos": 25, "exalted": 300})
+    assert [t[2] for t in totals] == ["Stash: <0.01 ex"]
+
+
+def test_scan_output_for_unpriced_inventory_and_combined_panels():
+    frame = Box(width=2560, height=1440, size=(2560, 1440))
+    app = Box(cfg={}, ninja=Mock(), _templates=([], None, None, None),
+              _ensure_templates=Mock(), _progress=Mock(), show=Mock(),
+              _show_scan_results=Mock())
+    app.ninja.prices.return_value.rates = {"chaos": 25, "exalted": 300}
+    empty = dict(matches=[], occupied_cells=1, unmatched_cells=1, total_value=0)
+
+    def stack(x, count):
+        match = dict(name="Chaos Orb", count=count, unit_value=.04, total=.04*count,
+                     rect=(x, 790, 70, 70))
+        return dict(matches=[match], slots=[match], occupied_cells=1,
+                    unmatched_cells=0, total_value=match["total"])
+
+    def scan(stash, inventory):
+        app._show_scan_results.reset_mock()
+        with patch.object(overlay, "unique_collection_matches", return_value=[]), \
+             patch.object(overlay, "scan_slots", return_value=stash), \
+             patch.object(overlay, "scan_inventory", return_value=inventory):
+            overlay.Overlay._stash_worker(app, frame, [(22, 790, 70, 70)])
+        app.show.assert_not_called()
+        app._show_scan_results.assert_called_once()
+        specs, _, totals, title, body = app._show_scan_results.call_args.args
+        return specs, [row[2] for row in totals], title, body
+
+    specs, totals, title, body = scan(None, empty)
+    assert not specs and totals == ["No priced items found"]
+    assert title == "Inventory scan" and "<0.01" not in body
+    inventory = stack(1768, 9)
+    specs, totals, title, body = scan(empty, inventory)
+    assert len(specs) == len(totals) == 1 and totals[0].startswith("Inventory: 9.0 chaos")
+    assert title == "Inventory scan" and "Stash" not in body
+    specs, totals, title, body = scan(stack(22, 2), inventory)
+    assert len(specs) == len(totals) == 2 and title == "Stash scan"
+    assert "Combined total: 11 chaos" in body
 
 
 def test_local_loot():
