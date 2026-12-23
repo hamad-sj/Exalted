@@ -40,6 +40,8 @@ Sync compares each name and image URL against the market data. It copies matchin
 
 Upgrading from the original defaults swaps the two scan shortcuts at startup. Custom and disabled scan bindings stay in place. Use **F3** to check or change either shortcut. PoE2 also receives the keys, so Ctrl+F can focus stash search.
 
+Keep the tooltip visible for up to a second after pressing **Ctrl+E**. Exalted sends one copy request and waits up to 800 ms for fresh clipboard data. It reads automatically only when PoE2 owns the new copy. If Windows reports no owner, **Paste copied item** lets you explicitly submit that same copy. Skip this option if you are unsure what was copied. Exalted rejects another app's copy and cancels the paste if the clipboard changes.
+
 Successful hover checks add the priced stack to the loot session. Checking the same stack twice counts it twice. Scans are display-only. Reset the session from F11 when starting a new run.
 
 ## Privacy and limits

@@ -295,17 +295,126 @@ def test_single_window_capture_discards_on_focus_loss():
         grab.assert_called_once_with(window=22)
 
 
+CHAOS_STACK = ("Item Class: Stackable Currency\r\nRarity: Currency\r\nChaos Orb\r\n"
+               "--------\r\nStack Size: 13/20\r\n")
+
+
+def _copy_trial(delay=0, owner=1, busy=0, held=True, lose_focus=False, sent=None):
+    clock = [0]
+    def after(ms, callback):
+        clock[0] += ms
+        callback()
+    api = Mock()
+    api.GetClipboardSequenceNumber.side_effect = lambda: 5 if clock[0] < delay else 6
+    api.GetClipboardOwner.return_value = owner
+    api.OpenClipboard.side_effect = lambda _: clock[0] >= busy
+    api.MapVirtualKeyW.side_effect = lambda vk, _: {17: 29, 67: 46}[vk]
+    api.SendInput.side_effect = lambda n, buf, size: n if sent is None else sent
+    done = Mock()
+    with patch.object(game, "u", api, create=True), patch.object(game, "down", return_value=held), \
+         patch.object(game, "pid", lambda x: x or 0), \
+         patch.object(game, "foreground", lambda: None if lose_focus and clock[0] else 1), \
+         patch.object(game.time, "monotonic", lambda: clock[0]/1000), \
+         patch.object(game, "_clipboard_text", return_value=CHAOS_STACK) as read:
+        game.copy_item(Box(after=after), done)
+    done.assert_called_once()
+    api.SendInput.assert_called_once()
+    return api, read, done.call_args.args
+
+
 def test_clipboard_sequence_and_owner():
-    for sequence, owner, accepted in [(5,1,False), (6,2,False), (6,1,True)]:
-        root = Box(after=lambda ms, f: f(), clipboard_get=Mock(return_value="Item Class: Bows"))
-        fake = Box(GetClipboardSequenceNumber=Mock(side_effect=[5,sequence]),
-                   GetClipboardOwner=lambda:owner, keybd_event=Mock())
-        answers = []
-        with patch.object(game, "u", fake, create=True), patch.object(game, "down", return_value=True), \
-             patch.object(game, "pid", lambda x:x), patch.object(game, "foreground", return_value=1):
-            game.copy_item(root, answers.append)
-        assert root.clipboard_get.call_count == int(accepted)
-        assert bool(answers[0]) == accepted
+    for opts, reason in [({"delay": 5000}, "unchanged"), ({"owner": 2}, "foreign"),
+                         ({"owner": None}, "unowned"), ({"busy": 5000}, "busy"),
+                         ({"lose_focus": True}, "focus"), ({"sent": 0}, "blocked")]:
+        _, read, result = _copy_trial(**{"delay": 40, **opts})
+        read.assert_not_called()
+        assert result[:2] == ("", reason)
+
+
+def test_late_clipboard_and_temporary_lock_only_copy_once():
+    for held in (True, False):
+        api, read, result = _copy_trial(delay=310, busy=430, held=held)
+        read.assert_called_once()
+        api.CloseClipboard.assert_called_once()
+        assert result == (CHAOS_STACK,)
+        n, events, size = api.SendInput.call_args.args
+        keys = [(event.data.keyboard.vk, event.data.keyboard.flags) for event in events]
+        assert keys == ([(67, 0), (67, 2)] if held else [(17, 0), (67, 0), (67, 2), (17, 2)])
+        assert all(event.kind == 1 and event.data.keyboard.scan for event in events)
+        assert n == len(keys)
+        if game.sys.platform == "win32":
+            assert size == (40 if game.ct.sizeof(game.ct.c_void_p) == 8 else 28)
+
+
+def test_clipboard_lock_rechecks_sequence_and_source():
+    api = Mock()
+    api.OpenClipboard.return_value = True
+    with patch.object(game, "u", api, create=True), patch.object(game, "own_window", return_value=True), \
+         patch.object(game, "_clipboard_text", return_value=CHAOS_STACK) as read:
+        api.GetClipboardSequenceNumber.return_value = 7
+        assert game._read_copy(6, 1, 1) == ("", "changed")
+        assert game.paste_unowned_item(6) == ""
+        api.GetClipboardOwner.return_value = 2
+        assert game.paste_unowned_item(7) == ""
+        read.assert_not_called()
+        api.GetClipboardOwner.return_value = None
+        assert game.paste_unowned_item(7) == CHAOS_STACK
+        read.assert_called_once()
+        assert api.CloseClipboard.call_count == 4
+
+
+def test_partial_chord_only_releases_inserted_keys():
+    api = Mock()
+    api.MapVirtualKeyW.return_value = 1
+    for sent, released in [(1, [17]), (2, [67, 17]), (3, [17])]:
+        api.SendInput.side_effect = [sent, len(released)]
+        with patch.object(game, "u", api, create=True), patch.object(game, "down", return_value=False), \
+             patch.object(game, "foreground", return_value=1):
+            assert not game._send_copy(1)
+        events = api.SendInput.call_args.args[1]
+        assert [(e.data.keyboard.vk, e.data.keyboard.flags) for e in events] == [
+            (key, 2) for key in released]
+
+
+def test_bounded_unicode_clipboard_read():
+    api, kernel = Mock(), Mock()
+    with patch.object(game, "u", api, create=True), patch.object(game, "k", kernel, create=True):
+        for value, expected in [(CHAOS_STACK + "\0padding", CHAOS_STACK), ("x"*65537 + "\0", ""),
+                                ("no terminator", "")]:
+            data = game.ct.create_string_buffer(value.encode("utf-16-le"))
+            kernel.GlobalSize.return_value = game.ct.sizeof(data)
+            kernel.GlobalLock.return_value = game.ct.addressof(data)
+            assert game._clipboard_text() == expected
+        assert kernel.GlobalUnlock.call_count == 3
+
+
+def test_confirmed_item_paste_prices_13_chaos_once():
+    app = overlay.Overlay.__new__(overlay.Overlay)
+    app._busy, app.show, app.ninja, app.loot = True, Mock(), Mock(), Mock()
+    app.cfg = {"league": "Example"}
+    prices = app.ninja.prices.return_value
+    prices.rates = {"chaos": 25, "exalted": 300}
+    prices.lookup.return_value = 1/25
+    with patch.object(game, "paste_unowned_item", return_value=CHAOS_STACK) as paste:
+        app._finish_copy("", "unowned", 6)
+        paste.assert_not_called()
+        app.loot.add.assert_not_called()
+        click = app.show.call_args.kwargs["actions"][0][1]
+        click()
+        click()
+        paste.assert_called_once_with(6)
+    prices.lookup.assert_called_once_with("Chaos Orb")
+    app.loot.add.assert_called_once_with("Chaos Orb", 13/25)
+    assert "13 chaos" in app.show.call_args.args[1] and not app._busy
+
+
+def test_failed_copy_explains_problem_without_displaying_clipboard_text():
+    app = Box(_busy=True, show=Mock(), ninja=Mock(), loot=Mock())
+    for reason in ("foreign", "busy", "blocked", "unchanged", "text", ""):
+        overlay.Overlay._finish_copy(app, "unrelated clipboard content", reason)
+        assert "unrelated" not in str(app.show.call_args) and not app._busy
+    app.loot.add.assert_not_called()
+    app.ninja.prices.assert_not_called()
 
 
 def test_scan_defaults_upgrade_and_custom_bindings_survive_restart():

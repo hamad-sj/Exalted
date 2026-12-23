@@ -4,6 +4,26 @@ from ctypes import wintypes as w
 from pathlib import PureWindowsPath
 import sys
 import os
+import time
+
+
+class _KeyboardInput(ct.Structure):
+    _fields_ = [("vk", w.WORD), ("scan", w.WORD), ("flags", w.DWORD),
+                ("time", w.DWORD), ("extra", ct.c_size_t)]
+
+
+class _MouseInput(ct.Structure):
+    _fields_ = [("dx", w.LONG), ("dy", w.LONG), ("data", w.DWORD),
+                ("flags", w.DWORD), ("time", w.DWORD), ("extra", ct.c_size_t)]
+
+
+class _InputData(ct.Union):
+    # INPUT's largest union member is MOUSEINPUT, even for keyboard input.
+    _fields_ = [("keyboard", _KeyboardInput), ("mouse", _MouseInput)]
+
+
+class _Input(ct.Structure):
+    _fields_ = [("kind", w.DWORD), ("data", _InputData)]
 
 CLIENTS = {"pathofexile.exe", "pathofexile_x64.exe", "pathofexilesteam.exe",
            "pathofexile_x64steam.exe", "pathofexile2.exe", "pathofexile2steam.exe",
@@ -24,6 +44,17 @@ if sys.platform == "win32":
     u.GetWindowThreadProcessId.argtypes = (w.HWND, ct.POINTER(w.DWORD))
     u.GetWindowRect.argtypes = (w.HWND, ct.POINTER(w.RECT))
     u.GetClipboardOwner.restype = w.HWND
+    u.GetClipboardSequenceNumber.restype = w.DWORD
+    u.OpenClipboard.argtypes = (w.HWND,)
+    u.GetClipboardData.argtypes = (w.UINT,)
+    u.GetClipboardData.restype = w.HANDLE
+    k.GlobalSize.argtypes = (w.HANDLE,)
+    k.GlobalSize.restype = ct.c_size_t
+    k.GlobalLock.argtypes = (w.HANDLE,)
+    k.GlobalLock.restype = ct.c_void_p
+    k.GlobalUnlock.argtypes = (w.HANDLE,)
+    u.SendInput.argtypes = (w.UINT, ct.POINTER(_Input), ct.c_int)
+    u.SendInput.restype = w.UINT
     k.OpenProcess.restype = w.HANDLE
     k.QueryFullProcessImageNameW.argtypes = (w.HANDLE, w.DWORD, w.LPWSTR, ct.POINTER(w.DWORD))
     k.CloseHandle.argtypes = (w.HANDLE,)
@@ -99,33 +130,114 @@ def down(vk):
     return bool(u.GetAsyncKeyState(vk) & 0x8000)
 
 
-def copy_item(root, done):
-    """One manual copy. Only read text after the game owns a changed clipboard."""
-    hwnd = foreground()
-    if not hwnd:
-        return done("")
-    before = u.GetClipboardSequenceNumber()
-    held = down(17)
-    if not held:
-        u.keybd_event(17, 0, 0, 0)
-    try:
-        if foreground() == hwnd:
-            u.keybd_event(67, 0, 0, 0)
-            u.keybd_event(67, 0, 2, 0)
-    finally:
-        if not held:
-            u.keybd_event(17, 0, 2, 0)
+def _send_copy(hwnd):
+    """Submit a single Ctrl+C chord without releasing a user's held Ctrl."""
+    keys = [(67, 0), (67, 2)]  # C down, C up
+    if not down(MOD["ctrl"]):
+        keys = [(17, 0), *keys, (17, 2)]
+    events = (_Input * len(keys))()
+    for event, (vk, flags) in zip(events, keys):
+        event.kind = 1  # INPUT_KEYBOARD
+        event.data.keyboard = _KeyboardInput(vk, u.MapVirtualKeyW(vk, 0), flags, 0, 0)
+    if foreground() != hwnd:
+        return False
+    sent = u.SendInput(len(events), events, ct.sizeof(_Input))
+    if 0 < sent < len(events):
+        # Only release keys we pressed if Windows inserted part of the chord.
+        pressed = {e.data.keyboard.vk for e in events[:sent]}
+        releases = [e for e in events[sent:]
+                    if e.data.keyboard.flags and e.data.keyboard.vk in pressed]
+        if releases:
+            u.SendInput(len(releases), (_Input * len(releases))(*releases), ct.sizeof(_Input))
+    return sent == len(events)
 
-    def read_once():
-        text = ""
-        if (foreground() == hwnd and before != u.GetClipboardSequenceNumber()
-                and pid(u.GetClipboardOwner()) == pid(hwnd)):
-            try:
-                text = root.clipboard_get()
-            except Exception:
-                pass
-        done(text if len(text) <= 65536 else "")
-    root.after(170, read_once)
+
+def _clipboard_text():
+    """Bound the Unicode read while the caller holds the clipboard open."""
+    handle = u.GetClipboardData(13)  # CF_UNICODETEXT
+    size = k.GlobalSize(handle) if handle else 0
+    if size < 2:
+        return ""
+    ptr = k.GlobalLock(handle)
+    if not ptr:
+        return ""
+    try:
+        raw = ct.string_at(ptr, min(size // 2, 65537) * 2)
+        text, end, _ = raw.decode("utf-16-le", errors="replace").partition("\0")
+        return text if end else ""
+    finally:
+        k.GlobalUnlock(handle)
+
+
+def _read_copy(sequence, hwnd, game_pid):
+    """Check provenance under the same lock used for the read."""
+    if not u.OpenClipboard(None):
+        return "", "busy"
+    try:
+        if u.GetClipboardSequenceNumber() != sequence:
+            return "", "changed"
+        if foreground() != hwnd or pid(hwnd) != game_pid:
+            return "", "focus"
+        owner = u.GetClipboardOwner()
+        if not owner:
+            return "", "unowned"
+        if pid(owner) != game_pid:
+            return "", "foreign"
+        text = _clipboard_text()
+        if u.GetClipboardSequenceNumber() != sequence or foreground() != hwnd:
+            return "", "changed"
+        return (text, "") if text else ("", "text")
+    finally:
+        u.CloseClipboard()
+
+
+def paste_unowned_item(sequence):
+    """Only the explicit Paste button may request this particular unowned copy."""
+    if not sequence or not (own_window() or foreground()) or not u.OpenClipboard(None):
+        return ""
+    try:
+        if u.GetClipboardSequenceNumber() != sequence or u.GetClipboardOwner():
+            return ""
+        text = _clipboard_text()
+        return text if u.GetClipboardSequenceNumber() == sequence else ""
+    finally:
+        u.CloseClipboard()
+
+
+def copy_item(root, done):
+    """Send once, then poll metadata without blocking Tk or repeating input."""
+    hwnd = foreground()
+    game_pid = pid(hwnd) if hwnd else 0
+    if not game_pid:
+        return done("", "focus")
+    before = u.GetClipboardSequenceNumber()
+    if not before:
+        return done("", "unavailable")
+    if not _send_copy(hwnd):
+        return done("", "blocked")
+    deadline = time.monotonic() + .8
+
+    def poll():
+        if foreground() != hwnd:
+            return done("", "focus")
+        sequence = u.GetClipboardSequenceNumber()
+        reason = "unchanged"
+        if sequence and sequence != before:
+            if not u.GetClipboardOwner():
+                reason = "unowned"
+            else:
+                text, reason = _read_copy(sequence, hwnd, game_pid)
+                if text:
+                    return done(text)
+                if reason not in ("busy", "unowned"):
+                    return done("", reason)
+        if time.monotonic() >= deadline:
+            if reason == "unowned":
+                return done("", reason, sequence)
+            return done("", reason)
+        root.after(25, poll)
+
+    root.after(25, poll)
 
 
 class Controls:

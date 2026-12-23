@@ -1859,11 +1859,40 @@ class Overlay:
         self._busy = True
         game.copy_item(self.root, self._finish_copy)
 
-    def _finish_copy(self, text):
+    def _finish_copy(self, text, reason="", sequence=None):
         try:
+            if reason == "unowned" and sequence:
+                def paste():
+                    nonlocal sequence
+                    if self._busy or sequence is None:
+                        return
+                    current, sequence = sequence, None
+                    pasted = game.paste_unowned_item(current)
+                    self._finish_copy(pasted, "" if pasted else "changed")
+
+                self.show("Confirm item paste",
+                          "Windows couldn't identify the clipboard owner.\n"
+                          "Paste only if you just copied an item in PoE2.",
+                          actions=[("Paste copied item", paste)])
+                return
+            if reason:
+                messages = {
+                    "unchanged": "PoE2 didn't update the clipboard.\nKeep the tooltip visible and try again.",
+                    "blocked": "Windows couldn't send Ctrl+C.\nRun both apps normally, without administrator rights.",
+                    "busy": "The clipboard stayed busy. Try again.",
+                    "unavailable": "Windows clipboard access is unavailable.",
+                    "foreign": "Another app owns the new copy. Exalted skipped it.",
+                    "changed": "The copy changed or expired. Check the item again.",
+                    "focus": "Keep PoE2 focused until the price appears.",
+                    "text": "The copied item had no readable text.",
+                }
+                self.show("Price check", messages.get(reason, "Copy failed. Try again."))
+                return
+            text = text.lstrip("\ufeff \t\r\n")
             item = parse_item(text)
-            if not item:
-                self.show("No fresh item", "Hover an item in PoE2 and try again.")
+            if not item or not item.item_class or not item.rarity or not item.base_type:
+                self.show("Item format not recognized",
+                          "Exalted needs an English PoE2 item description.")
                 return
             if item.rarity in ("Rare", "Magic"):
                 self.show(item.display_name, "Rolls need a manual comparison on the trade website.")
