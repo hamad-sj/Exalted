@@ -2002,9 +2002,12 @@ class Overlay:
                                        img.width,
                                        inventory_slots=inv_evidence,
                                        img_height=img.height)
-            print(f"[smart] frame={img.width}x{img.height} mode={mode} stash_slots={len(stash_slots)} "
-                  f"inventory={inventory} inv_slots={len(inv_slots)} "
-                  f"inv_aligned={aligned_inv}")
+            # A confirmed inventory can sit beside bare scenery. Ignore
+            # speculative left slots there, but still allow printed rewards.
+            inventory_alone = inventory and not regular and not stash_scan.has_left_panel(img)
+            if inventory_alone:
+                mode = "inventory"
+                stash_slots = []
             # Printed-panel probe BEFORE any stash draw (video82):
             # Runeshape scenery slots classify "stash" (dense left
             # grid, inventory closed), stash drew a false 1-label
@@ -2029,6 +2032,9 @@ class Overlay:
                     mode = "reward"
                 else:
                     printed_matches = None
+            print(f"[smart] frame={img.width}x{img.height} mode={mode} stash_slots={len(stash_slots)} "
+                  f"inventory={inventory} inv_slots={len(inv_slots)} "
+                  f"inv_aligned={aligned_inv}")
             # Suppress intermediate labels until the final pass is
             # decided (fallback/retry on same screenshot).
             self._pending_scan_results = []
@@ -2058,6 +2064,10 @@ class Overlay:
             # overwrites the first result with something worse.
             if regular:
                 self._stash_worker(img, stash_slots)
+            elif mode == "inventory" and inventory_alone:
+                # Even an empty pack is final. A reward retry would price
+                # the same scenery we just rejected.
+                self._stash_worker(img, [], inventory_only=True)
             elif mode == "inventory":
                 priced = self._stash_worker(img, stash_slots,
                                             report_empty=False,

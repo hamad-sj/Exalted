@@ -3152,6 +3152,29 @@ def release_frames():
         _SLOT_BG_II_CACHE.clear()
 
 
+def has_left_panel(img):
+    """Check for a broad dark UI surface outside the confirmed inventory.
+
+    Individual brown slot candidates can be hideout pillars. A stash or
+    reward grid also has a dark backing across several rows and columns.
+    Slide horizontally to allow inset windows, excluding the right panel.
+    """
+    np = _require_numpy()
+    Image = _require_pil()
+    scale = img.height / _REF_H
+    right = img.width - round(890 * scale)
+    if right < round(420 * scale):
+        return False
+    # Sample a seven-row band at ~10 physical pixels per sample at 1440p.
+    band = img.crop((0, round(350 * scale), right, round(840 * scale)))
+    thumb = band.convert("L").resize((round(right / (10 * scale)), 49),
+                                     Image.Resampling.BOX)
+    dark = (np.asarray(thumb) <= 44).mean(axis=0)
+    # Require a majority of dark samples across six cell widths. A few
+    # shadows or isolated item-sized regions are insufficient.
+    return bool(np.convolve(dark, np.ones(42) / 42, mode="valid").max() >= .60)
+
+
 def regular_stash_slots(img):
     """Locate the regular or quad grid at the left edge in physical pixels.
 
@@ -3532,7 +3555,8 @@ def _refine_unmatched(img, rects, names, matrix, coarse, taken,
     center_scores = center_vecs @ coarse[allowed_idx].T
     shortlists = []
     for row in center_scores:
-        top = allowed_idx[np.argpartition(row, -256)[-256:]]
+        top = (allowed_idx if len(row) <= 256 else
+               allowed_idx[np.argpartition(row, -256)[-256:]])
         shortlists.append(np.unique(np.concatenate(
             [top, np.asarray(always, dtype=int)])))
 
@@ -3712,6 +3736,41 @@ def _needs_count(name: str, unique: bool = False) -> bool:
                 or name in _UNIQUE_TABLETS)
 
 
+def _fixed_grid_columns(rects):
+    """Only trust complete row-major inventory, regular and quad grids."""
+    cols = {60: 12, 144: 12, 576: 24}.get(len(rects or ()))
+    if not cols:
+        return 0
+    for i, (x, y, w, h) in enumerate(rects):
+        if i % cols:
+            px, py, pw, _ = rects[i - 1]
+            if y != py or abs(x - px - pw) > 1:
+                return 0
+        if i >= cols:
+            px, py, _, ph = rects[i - cols]
+            if x != px or abs(y - py - ph) > 1:
+                return 0
+    return cols
+
+
+def _diagonal_origins(img, rects, occupied, hits, cols):
+    """Recover blank top-left corners of diagonal weapons on fixed grids.
+
+    Keep the real occupied cell on the right as the result index. Never
+    feed the blank corner to single-cell matching or stack counting.
+    """
+    indices = {r: i for i, (_, r) in enumerate(occupied)}
+    for pos, rect in enumerate(rects):
+        if pos % cols == cols - 1 or rect in indices:
+            continue
+        right = rects[pos + 1]
+        i = indices.get(right)
+        if i is None or hits[i] is not None:
+            continue
+        if _slot_bg_fraction(img, rect) >= .85:
+            yield i, rect
+
+
 def _scan_cells(cell_imgs, names, matrix, price_lookup,
                 ocr_counts: bool = True, coarse=None, progress=None,
                 img=None, rects=None, template_meta=None,
@@ -3744,6 +3803,7 @@ def _scan_cells(cell_imgs, names, matrix, price_lookup,
             now = time.monotonic()
             timing[stage] = timing.get(stage, 0.0) + now - _marks[-1][1]
             _marks.append((stage, now))
+    grid_cols = _fixed_grid_columns(rects) if not reward else 0
     occupied = [(c, rects[i] if rects else None)
                 for i, c in enumerate(cell_imgs) if _cell_occupied(c)
                 and not (skip_rects and rects and rects[i] is not None
@@ -3966,18 +4026,22 @@ def _scan_cells(cell_imgs, names, matrix, price_lookup,
             raw = []  # (i, inside, rect, crop, footprint)
             _cat_by_name = {names[k]: str(m.get("category", ""))
                             for k, m in enumerate(template_meta)}
-            for i, hit in enumerate(hits):
+            origins = [(i, occupied[i][1]) for i in centers]
+            if grid_cols:
+                origins.extend(_diagonal_origins(img, rects, occupied, hits, grid_cols))
+            for i, origin in origins:
                 # Reward mode: a generic 1x1 hit on a gear cell
                 # (false stackable match on rare/unique art) must
                 # not block the unique candidate — top-left
                 # Atziri's Disdain missed live 2026-12-19 while
                 # scoring 0.70+ at the true rect offline. The
                 # accepted unique overrides such hits below.
-                if i not in centers or (hit is not None
-                                        and not reward):
+                if hits[i] is not None and not reward:
                     continue
-                x, y, w, h = occupied[i][1]
+                x, y, w, h = origin
                 for (cols, rows), idxs in by_footprint.items():
+                    if origin != occupied[i][1] and (cols, rows) not in ((2, 3), (2, 4)):
+                        continue
                     # Union rect: cols x rows cells from this top-left.
                     uw = int(w + (cols - 1) * pitch_x * 1.02)
                     uh = int(h + (rows - 1) * pitch_y * 1.02)
@@ -4217,7 +4281,7 @@ def _scan_cells(cell_imgs, names, matrix, price_lookup,
             accepted_origins: set[int] = set()
             for _score, i, inside, rect, crop, hit_u in sorted(
                     candidates, key=lambda c: -c[0]):
-                if i in accepted_origins or \
+                if (grid_cols and i in consumed) or i in accepted_origins or \
                         any(j in accepted_origins for j in inside):
                     continue
                 occupied[i] = (crop, rect)
@@ -4475,11 +4539,10 @@ def _scan_cells(cell_imgs, names, matrix, price_lookup,
                    and _cell_stats(occupied[i][0])[1] < 0.25)
         # Augment sub-tab header icons (y~125 at 1080p) match a
         # soul core at 2.17 div and are bright with bg ~0.11, so
-        # neither guard above drops them. No stash grid starts
-        # above 0.125*height except the Essence tab (top row
-        # y145 at 1080p, exempt); inventory/reward grids sit far
-        # lower. Header-band 1x1 matches are window chrome.
-        _header_bad = (img is not None and _rect is not None
+        # neither guard above drops them. Regular and quad grids
+        # start at y=167 at 1440p, inside this header band. Their
+        # verified first row is usable, just like the Essence tab.
+        _header_bad = (not grid_cols and img is not None and _rect is not None
                        and hit is not None
                        and "Essence of " not in hit[0]
                        and _rect[1] < 0.125 * img.height)

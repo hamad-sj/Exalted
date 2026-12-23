@@ -35,6 +35,107 @@ def test_inventory_only_has_no_stash():
     assert stash_scan.regular_stash_slots(im) == []
 
 
+def _hideout_inventory(width=2560, height=1440):
+    scale = height / 1440
+    img = Image.new("RGB", (width, height), "#72543c")
+    draw = ImageDraw.Draw(img)
+    for x in (100, 490, 610, 1020):
+        draw.rectangle((round(x*scale), 0, round((x+75)*scale), height), "#352216")
+    # A full-height dark equipment panel must not count as a second window.
+    draw.rectangle((width-round(880*scale), 0, width, height), "#080604")
+    left = width - 867*scale
+    for i in range(13):
+        x = round(left + 70.5*i*scale)
+        draw.line((x, round(786*scale), x, round(1139*scale)), "#554938", width=2)
+    for j in range(6):
+        y = round((786+70.5*j)*scale)
+        draw.line((round(left), y, width-round(21*scale), y), "#554938", width=2)
+    return img
+
+
+def test_hideout_columns_never_trigger_reward_or_stash_retries():
+    img = _hideout_inventory()
+    assert len(stash_scan.detect_inventory_slots(img)) == 60
+    for x, priced in [(500, 3), (20, 0), (500, 0)]:
+        phantom = [(x, y, 70, 70) for y in (200, 280, 360)]
+        app = Box(ninja=Mock(), _left_panel_printed_matches=Mock(return_value=[]),
+                  _stash_worker=Mock(return_value=priced), _scan_worker=Mock(return_value=2),
+                  show=Mock())
+        with patch.object(overlay, "capture_screen", return_value=img) as grab, \
+             patch.object(overlay, "detect_slots", side_effect=lambda im, *a: [] if a else phantom):
+            overlay.Overlay._smart_worker(app, visible=True)
+        app.show.assert_not_called()
+        app._scan_worker.assert_not_called()
+        app._stash_worker.assert_called_once_with(img, [], inventory_only=True)
+        grab.assert_called_once_with(visible=True)
+
+
+def test_inset_reward_panel_with_inventory_still_runs_reward_scan():
+    img = _hideout_inventory(2048, 1152)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle((200, 215, 875, 790), "#050404")
+    slots = [(240, y, 56, 56) for y in (285, 341, 397)]
+    for x, y, w, h in slots:
+        draw.rectangle((x, y, x+w, y+h), "#08062b", outline="#493f30")
+    app = Box(ninja=Mock(), _left_panel_printed_matches=Mock(return_value=[]),
+              _stash_worker=Mock(), _scan_worker=Mock(return_value=3), show=Mock())
+    with patch.object(overlay, "capture_screen", return_value=img), \
+         patch.object(overlay, "detect_slots", side_effect=lambda im, *a: [] if a else slots):
+        overlay.Overlay._smart_worker(app, visible=True)
+    app.show.assert_not_called()
+    app._scan_worker.assert_called_once_with(img, report_empty=False, ocr_matches=None)
+    app._stash_worker.assert_not_called()
+
+
+def test_fixed_grid_recovers_diagonal_weapon_and_top_row_currency():
+    # A diagonal weapon leaves its top-left cell plain red. The top
+    # currency is at y=167, inside the special-tab header exclusion.
+    img = Image.new("RGB", (2560, 1440), "#060505")
+    grid = [(22+70*x, 167+70*y, 70, 70) for y in range(12) for x in range(12)]
+    sword = Image.new("RGBA", (140, 210), (42, 3, 3, 255))
+    ImageDraw.Draw(sword).line((13, 193, 126, 15), fill="#ddd8ce", width=17)
+    assert not stash_scan._cell_occupied(sword.crop((0, 0, 70, 70)).convert("RGB"))
+    orb = Image.new("RGBA", (70, 70), "#050529")
+    ImageDraw.Draw(orb).ellipse((10, 10, 60, 60), fill="#ead095")
+    icons = {"sword": sword, "orb": orb}
+    manifest = {"items": {
+        "Sword": dict(file="sword", w=2, h=3, category="UniqueWeapons"),
+        "Orb": dict(file="orb", w=1, h=1, category="Currency"),
+    }}
+    img.paste(orb, grid[3][:2])
+    img.paste(sword, grid[50][:2])
+    with patch.object(market, "read_icon", side_effect=lambda path, name: (None, icons[name])), \
+         patch.object(stash_scan, "_load_unique_vecs_disk"), \
+         patch.object(stash_scan, "_UNIQUE_MATRIX_CACHE", {}), \
+         patch.object(stash_scan, "_UNIQUE_VEC_CACHE", {}), \
+         patch.object(stash_scan, "_UNIQUE24_CACHE", {}):
+        names, matrix, coarse, metas = stash_scan.build_templates(manifest)
+        def scan(rects):
+            result = stash_scan.scan_slots(img, rects, names, matrix, lambda _: 1,
+                                           ocr_counts=False, coarse=coarse, template_meta=metas)
+            return [(s["name"], s["rect"][:2]) for s in result["slots"]]
+        assert scan(grid) == [("Orb", grid[3][:2]), ("Sword", grid[50][:2])]
+        assert scan([grid[3]]) == []
+        assert not stash_scan._fixed_grid_columns(grid[:-1] + [grid[0]])
+    stash_scan.release_frames()
+
+
+def test_dark_special_tab_and_printed_rewards_survive_inventory_check():
+    img = _hideout_inventory()
+    assert not stash_scan.has_left_panel(img)
+    matches = [{"rect": (200, y, 300, 32)} for y in (240, 310, 380)]
+    app = Box(ninja=Mock(), _left_panel_printed_matches=Mock(return_value=matches),
+              _stash_worker=Mock(), _scan_worker=Mock(return_value=3), show=Mock())
+    with patch.object(overlay, "capture_screen", return_value=img), \
+         patch.object(overlay, "detect_slots", return_value=[]):
+        overlay.Overlay._smart_worker(app, visible=True)
+    app.show.assert_not_called()
+    app._scan_worker.assert_called_once_with(img, report_empty=False, ocr_matches=matches)
+    app._stash_worker.assert_not_called()
+    img.paste((38, 34, 32), (20, 160, 865, 1010))
+    assert stash_scan.has_left_panel(img)
+
+
 def test_fallback_sees_first_two_inventory_columns_at_16_9():
     for width, height in [(2560, 1440), (2048, 1152), (1920, 1080)]:
         scale = height / 1440
