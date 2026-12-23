@@ -1,1 +1,42 @@
 # Exalted
+
+An unofficial, local-first price overlay for Path of Exile 2 on Windows. **Alpha.** It uses compact dark labels with gold borders, panel totals and a star on the highest estimated reward. Its primary test layout is **2560 × 1440, Windowed Fullscreen, 175% Windows scaling**.
+
+## First run
+
+1. Download the [source ZIP](https://github.com/hamad-sj/Exalted/archive/refs/heads/main.zip) and extract it. Review the scripts before running them.
+2. Install 64-bit [Python 3.13 for Windows](https://www.python.org/downloads/windows/) with Tcl/Tk. Enable the option to add Python to PATH. Use the English game client and install English Windows OCR for text recognition.
+3. Open **Setup.cmd** as a regular user. This creates a local virtual environment and installs pinned, hash-checked binary wheels from PyPI. Stop if a hash check fails.
+4. Open **Sync.cmd** to cache public market data and icons for **Conquerors of Wraeclast**. The first sync can take several minutes and fetch over a thousand icons. For a different league, launch **Exalted.cmd** once first, close its console, edit the `league` field in `%LOCALAPPDATA%\Exalted\config.json`, then sync.
+5. Open **Exalted.cmd** and leave its console running. Switch to PoE2, open the inventory and press **Ctrl+F**. For a quick check, hover over a known currency stack and press **Ctrl+E**. Close the console to quit.
+
+The overlay works from the local cache. Run **Sync.cmd** again for newer data, then press **Ctrl+Shift+R** to reload prices. Restart after changing leagues or replacing icons. Sync respects a minimum one-hour price cache and reuses downloaded icons.
+
+## Shortcuts
+
+| Key | Action |
+| --- | --- |
+| Ctrl+F | Capture the game window once. Look for inventory, stash, or reward items and label recognized matches. |
+| Ctrl+E | Ask the game to copy the hovered item once, then look up the stack locally. This replaces the clipboard. |
+| F3 | Edit and save shortcuts. Keys also reach the game and may conflict with other tools. |
+| F4 | See exchange rates and stacks to consider selling for chaos. |
+| F6 / F7 / F8 / F9 / F10 | Currency, Expedition, Ritual, Abyss and Breach panels. |
+| F11 / Shift+F11 | View loot statistics or begin the next map. |
+| Ctrl+Shift+R | Reload prices from disk. |
+| Esc or click in game | Clear scan labels. |
+
+Successful hover checks add the priced stack to the loot session. Checking the same stack twice counts it twice. Scans are display-only. Reset the session from F11 when starting a new run.
+
+## Privacy and limits
+
+- The overlay checks the foreground window title and executable name, polls configured keys while the game is active, and processes captures in memory. It uses Windows OCR locally. It checks clipboard sequence and ownership before reading copied text. The clipboard may still be saved by Windows clipboard history.
+- Settings, price snapshots, icons, recognition templates and loot history stay in `%LOCALAPPDATA%\Exalted`. Delete that directory to reset all local state, including loot. No administrator rights, session cookies, process memory reads, global keyboard hooks, telemetry or automatic code updates are required.
+- The separate sync script sends public HTTPS requests to `poe.ninja`, `assets.poe.ninja` and `web.poecdn.com`. These services can see normal network metadata such as your IP address. Screenshots and clipboard text are excluded. The **Open trade website** button opens the official site in your default browser without passing item data.
+- Rare and magic rolls need a manual comparison. Prices are indicative. Art shared by several items, stack digits, partial caches, custom layouts and scaling can cause missed or incorrect labels. Confirm valuable trades manually. A blank game capture is not retried against the desktop.
+- This is an independent project. It has no endorsement from Grinding Gear Games. Review current game rules before use.
+
+## Verification
+
+After setup, run `.venv\Scripts\python.exe -B -X utf8 check.py` from the project directory. The offline suite covers layout geometry, recognition decisions, price conversion, cache behavior, loot totals and foreground guards. Network and game interactions are simulated. Live game capture, OCR accuracy and current market responses still need validation on a playing PC.
+
+Adapted from [Exalt Eye](https://github.com/exalteye-poe2/exalt-eye/tree/68f70ae8f8ca6503eed01d1a076ca5d7798b773d) under the [MIT license](LICENSE). The original copyright notice is preserved. This repository distributes source code and tests. Game assets and player screenshots are excluded.

@@ -1,0 +1,13 @@
+# Windows x64, CPython 3.13, binary wheels only
+--only-binary :all:
+--require-hashes
+numpy==2.5.5 --hash=sha256:e0608d1585557b68dcb6a70a41654f7536567960afad79d91752d2863b242b68
+pillow==13.0.0 --hash=sha256:9dda0788a9932776a75d8bcc020076edc308ce2508b51f6739a45e3158b3fc42
+winrt-Windows.Media.Ocr==4!10.0.28000.3231 --hash=sha256:a67c8587f9537f81a6f32e96bf2d16c4fe4905a975f3ebe49f18ac72e60f1766
+winrt-Windows.Storage.Streams==4!10.0.28000.3231 --hash=sha256:b6ac387a83520ee3c4f27ee728612c108751fcbeaa1af7cddc75e786ec8fe7c3
+winrt-Windows.Graphics.Imaging==4!10.0.28000.3231 --hash=sha256:302b8568c3b0a390754a5bc2c9d98f41173014833330d858da354181cf6ec0dd
+winrt-Windows.Globalization==4!10.0.28000.3231 --hash=sha256:7d88ababfc80f19bb12010b4713bbe828f23962601d45f7b7d5fea88894b10bc
+winrt-runtime==4.2.1 --hash=sha256:63c1105fd84c96e5db9757364333645d4f5cfe56907d40538a1bb3b19394c32c
+winrt-Windows.Foundation==4!10.0.28000.3231 --hash=sha256:6ea26d3eba0a2ca7652f7aabb86d4d6887506a5ea2daad9c5784ee0359d4097d
+winrt-Windows.Foundation.Collections==4!10.0.28000.3231 --hash=sha256:a4bf6ec4f714c7feb00edb2bb3bd04231828eb81ae7a21ae50c19e3ad703f5a7
+typing-extensions==4.15.0 --hash=sha256:f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548

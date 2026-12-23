@@ -1,0 +1,54 @@
+"""User-initiated price and public icon synchronization. No game input."""
+import sys
+import time
+import urllib.error
+from urllib.parse import urlencode
+import market
+from price_sources import EXCHANGE_CATEGORIES, UNIQUE_CATEGORIES
+from stash_scan import ensure_icons, StashScanUnavailable
+
+
+def main(prices_only=False):
+    market.CACHE.mkdir(exist_ok=True, parents=True)
+    selected = market.league()
+    count = 0
+    for endpoint, cats in [("exchange/current/overview", EXCHANGE_CATEGORIES),
+                            ("stash/current/item/overview", UNIQUE_CATEGORIES)]:
+        for cat in cats:
+            query = urlencode({"league": selected, "type": cat})
+            url = market.PREFIX + endpoint + "?" + query
+            try:
+                market.update(url)
+                count += 1
+            except urllib.error.HTTPError as err:
+                if err.code == 429:
+                    print("Rate limited. Try again later.", err.headers.get("Retry-After", ""))
+                    return 1
+                print(cat, "HTTP", err.code)
+            except (OSError, ValueError, TypeError, AttributeError) as err:
+                print(cat, type(err).__name__)
+                if isinstance(err, urllib.error.URLError) and not count:
+                    break
+    print(f"{selected}: {count} categories ready. Existing data remains available.")
+    if not count:
+        return 1
+    if not prices_only:
+        def report(done, total, _):
+            if total:
+                print(f"\rIcons {done}/{total}", end="", flush=True)
+        try:
+            result = ensure_icons(selected, report, allow_download=True)
+        except (OSError, StashScanUnavailable) as err:
+            print("Icon sync failed.", err)
+            return 1
+        if result.get("incomplete"):
+            print("Some icons were unavailable. Re-run Sync.cmd later to retry.")
+        print("\nCached icons:", len(result["items"]))
+        if len(result["items"]) < 100:
+            print("Incomplete icon cache. Check connectivity and run Sync again.")
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main("--prices-only" in sys.argv))
