@@ -13,6 +13,7 @@ from pathlib import Path
 
 import game
 import item_icons
+import tk_runtime
 import market
 import stash_scan
 
@@ -1582,7 +1583,7 @@ class Overlay:
         threading.Thread(target=self._prewarm, daemon=True).start()
 
         _set_dpi_awareness()
-        self.root = tk.Tk()
+        self.root = tk_runtime.create_root()
         self.root.title("Exalted")
         self.root.overrideredirect(True)          # borderless
         self.root.attributes("-topmost", True)    # over Windowed Fullscreen
