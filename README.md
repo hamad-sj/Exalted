@@ -24,6 +24,12 @@ If you already have an Exalt Eye cache, **Sync.cmd** looks for a sibling folder 
 
 Sync compares each name and image URL against the market data. It copies matching, decodable PNG or WebP files and fetches missing images from the approved public sources. It leaves the original folder untouched, skips scripts and template archives, and rebuilds recognition templates locally. Missing art leaves the price text visible. Only use a cache you trust, since matching metadata cannot prove the artwork is genuine.
 
+## Reading the overlay
+
+Panels size their text and icons to the display. At 2560 × 1440 with 175% Windows scaling, most panels use 24-pixel text. Long lists use slightly smaller text and show a scrollbar if needed. Drag the heading to move a panel.
+
+Scan labels use shorter currency names where space is tight. **c** means Chaos Orb, **ex** or **e** means Exalted Orb, and **d** means Divine Orb. The star marks the highest estimated reward.
+
 ## Shortcuts
 
 | Key | Action |

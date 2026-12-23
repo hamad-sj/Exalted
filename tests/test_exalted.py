@@ -13,6 +13,33 @@ import screen_scan
 import stash_scan
 
 
+def test_panel_sizes_and_position_at_175_percent():
+    assert overlay.panel_text_pixels(1440, 168) == 24
+    assert overlay.panel_text_pixels(1080, 168) == 18
+    assert overlay.panel_position(2510, 1400, 951, 1369, 2560, 1440) == (1601, 63)
+    assert overlay.panel_position(-10, -10, 951, 1369, 2560, 1440) == (0, 0)
+
+
+def test_grid_text_keeps_price_precision_and_reward_star():
+    large = Box(measure=lambda text: 10 * len(text))
+    small = Box(measure=lambda text: 6 * len(text))
+    fonts = [large, small]
+    assert overlay.grid_price_text("14 ex", 60, fonts) == ("14 ex", large)
+    assert overlay.grid_price_text("1.8 chaos", 60, fonts) == ("1.8c", large)
+    assert overlay.grid_price_text("0.18 ex", 30, fonts) == ("0.18e", small)
+    assert overlay.grid_price_text("<0.01 ex", 30, fonts) == ("<.01e", small)
+    assert overlay.grid_price_text("★ 1.15 div", 58, fonts) == ("★ 1.15d", small)
+
+
+def test_larger_totals_clear_the_grid_and_keep_inventory_gold_alignment():
+    result = {"total_value": .5}
+    stash, inventory = overlay.total_pill_specs([
+        ("Stash", result, (0, 0), "stash"),
+        ("Inventory", result, (0, 0), "gold")], (2560, 1440), {"chaos": 26})
+    assert stash[1] - 45 >= 1011
+    assert inventory[1] == 1176.5 and inventory[3] == (21, 39)
+
+
 def test_grid_at_native_pixel_size_and_downscaled_preview():
     for width, height in [(2560, 1440), (2048, 1152)]:
         scale = height / 1440

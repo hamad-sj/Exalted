@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 import time
 import tkinter as tk
+from tkinter import font as tkfont
 import webbrowser
 from pathlib import Path
 
@@ -65,7 +66,7 @@ DEFAULT_CONFIG = {
     # F4/F6-F11 panels. Opens the keybind editor.
     "hotkey_settings": "f3",
     "ninja_ttl_seconds": 3600,
-    "opacity": 0.92,
+    "opacity": 0.97,
     "stash_labels": True,       # price labels drawn on stash slots
     "stash_labels_unrecognized": False,  # "?" on unrecognized slots
     # Ctrl+F results are labels-only by default: price
@@ -488,13 +489,13 @@ def label_specs(slot_results, rates, highlight_best=False):
             # (video82: 2.52 div runner-up also gold beside the
             # 3.03 div star). Other rows keep normal tiers.
             color = ("#ffffff" if total * rates.get("chaos", 0) >= 1
-                     else "#b8ab90")
+                     else "#e5d5b6")
         elif total >= 1:
             color = "#ffd75e"
         elif total * rates.get("chaos", 0) >= 1:
             color = "#ffffff"
         else:
-            color = "#b8ab90"
+            color = "#e5d5b6"
         text = format_price(total, rates)
         if is_best:
             text = "★ " + text
@@ -515,6 +516,8 @@ def label_specs(slot_results, rates, highlight_best=False):
             spec = (x + w - 2, y + h - 2, text, color)
             if s.get("source") == "name":
                 spec += (13,)  # printed rows: bigger, not tiny/clipped
+            else:
+                spec += (None, "grid", w)
         specs.append(spec)
     return specs
 
@@ -556,14 +559,9 @@ def total_pill_specs(entries, img_size, rates):
         text = f"{label}: {format_total_price(total, rates)}"
         style = None
         if placement == "stash":
-            # Fixed anchor near the tab panel's yellow bottom
-            # border (~0.70*height, image-44aa7ba7): pill bottom
-            # at 0.725*height sits just below that line in the
-            # empty dark strip, clear of the highlight-search
-            # text below (0.832 hid it) and the life orb.
-            # Slots/tab type must not move it.
+            # Leave room for the larger total below the last row.
             x = 0.304 * height
-            y = 0.725 * height
+            y = 0.735 * height
         elif placement == "gold":
             # Pill right of the gold counter, below the grid —
             # center width-467*scale: at width-607 the pill's
@@ -573,12 +571,8 @@ def total_pill_specs(entries, img_size, rates):
             # Measured on Pierre's full-res screenshot
             # (image-509b9dac.jpg, 3439x1439): gold box border
             # top y=1157, bottom y=1196 -> 40px tall, center
-            # y=1176.5; gold digits y=1166..1184. The old pill
-            # (16pt bold, text-sized box, 2px border) read bigger
-            # than the gold box, so: fixed 40px box height,
-            # 15pt font to fit inside it, 1px border in draw(),
-            # y = box center (1176.5) so top/bottom align with
-            # the gold box. Tk rectangles are inclusive: a
+            # y=1176.5; gold digits y=1166..1184. Keep the larger
+            # total inside that box. Tk rectangles are inclusive: a
             # 40px-tall box spanning y=1157..1196 has center
             # 1176.5 and coordinate span 39 — using center 1177
             # with span 40 drew 1157..1197, bottom 1px low
@@ -587,7 +581,7 @@ def total_pill_specs(entries, img_size, rates):
             # in draw(); unstyled keep the old text-bottom anchor.
             x = width - 467 * scale
             y = 1176.5 * scale
-            style = (max(9, round(15 * scale)), 39 * scale)
+            style = (max(12, round(21 * scale)), 39 * scale)
         else:
             rects = []
             if result:
@@ -1158,6 +1152,19 @@ def _set_dpi_awareness():
         print(f"[labels] DPI awareness not set: {e!r}")
 
 
+def grid_price_text(text, width, fonts):
+    """Fit the price without rounding away digits on a crowded grid."""
+    compact = (text.replace(".0 ", " ").replace(" chaos", "c")
+               .replace(" ex", "ex").replace(" div", "d"))
+    narrow = compact.replace("ex", "e").replace("★ ", "★").replace("<0.", "<.")
+    choices = (text, compact, narrow) if width < 45 else (text, compact)
+    for font in fonts:
+        for value in choices:
+            if font.measure(value) <= width:
+                return value, font
+    return narrow, fonts[-1]
+
+
 class LabelOverlay:
     """Transparent click-through fullscreen canvas for slot labels.
 
@@ -1271,21 +1278,31 @@ class LabelOverlay:
             self._gen += 1
             tag = f"gen{self._gen}"
             rects = []
-            # Pill font/padding scale with capture height (Pierre
-            # 2026-12-21: pills too big at 1080p). 1440p = 1.0.
-            scale = min(1.0, max(0.6, (oh or 1440) / 1440))
-            font = ("Segoe UI", -max(9, round(14 * scale)), "bold")
+            # Grid geometry follows physical game pixels, independent of
+            # Windows text scaling. Reuse measured fonts across all slots.
+            scale = max(0.6, (oh or 1440) / 1440)
+            font = ("Segoe UI", -max(10, round(18 * scale)), "bold")
+            grid_fonts = [tkfont.Font(root=self.root, family="Segoe UI",
+                                      size=-max(10, round(px * scale)), weight="bold")
+                          for px in (18, 16, 14, 12, 10)]
             for spec in specs:
                 x, y, text, color = spec[:4]
-                sfont = ("Segoe UI", -max(9, round(spec[4] * 1.25 * scale)),
-                         "bold") if len(spec) > 4 else font
+                pad = max(2, round(4 * scale))
+                sfont = font
+                if len(spec) > 6 and spec[5] == "grid":
+                    pad = 1 if spec[6] < 48 else max(1, round(2 * scale))
+                    # Leave the top of a quad cell visible for its stack count.
+                    sizes = grid_fonts[2:] if spec[6] < 48 * scale else grid_fonts
+                    text, sfont = grid_price_text(text, spec[6] - 2 * pad - 3, sizes)
+                    x -= pad
+                elif len(spec) > 4:
+                    sfont = ("Segoe UI", -max(10, round(spec[4] * 1.45 * scale)), "bold")
                 left = len(spec) > 5 and spec[5] == "left"
                 tid = c.create_text(x, y, text=text, font=sfont,
                                     anchor="sw" if left else "se",
                                     fill=color, tags=(tag,))
                 bbox = c.bbox(tid)
                 if bbox:
-                    pad = max(2, round(4 * scale))
                     pr = ((x - pad, bbox[1] - 1, bbox[2] + pad,
                            bbox[3] + 1) if left else
                           label_pill_rect(bbox, x, pad=pad))
@@ -1315,7 +1332,7 @@ class LabelOverlay:
             # box_height tall (same height as the gold counter
             # box), 1px border like the gold box, font sized to
             # fit inside it.
-            total_font = ("Segoe UI", -max(12, round(20 * scale)), "bold")
+            total_font = ("Segoe UI", -max(15, round(25 * scale)), "bold")
             for spec in totals:
                 x, y, text = spec[:3]
                 style = spec[3] if len(spec) > 3 else None
@@ -1578,11 +1595,22 @@ def exchange_lines(ninja, hotkeys: dict | None = None, icons=None) -> list[str]:
     return lines
 
 
+def panel_text_pixels(height, dpi):
+    """Scale the panel separately from the game's item grid."""
+    return max(16, min(round(height / 60), max(20, round(14 * dpi / 96))))
+
+
+def panel_position(x, y, width, height, screen_w, screen_h):
+    margin = 8
+    return (max(0, min(x, screen_w - width - margin)),
+            max(0, min(y, screen_h - height - margin)))
+
+
 class Overlay:
     BG = "#14100c"
-    FG = "#e8dcc3"
-    ACCENT = "#c8a24a"
-    MUTED = "#9a8f78"
+    FG = "#fff3da"
+    ACCENT = "#f4cc76"
+    MUTED = "#dac9a9"
     GOOD = "#7fc97f"
 
     def __init__(self, cfg: dict):
@@ -1617,22 +1645,38 @@ class Overlay:
         self.root.overrideredirect(True)          # borderless
         self.root.attributes("-topmost", True)    # over Windowed Fullscreen
         try:
-            self.root.attributes("-alpha", float(cfg.get("opacity", 0.92)))
+            self.root.attributes("-alpha", float(cfg.get("opacity", DEFAULT_CONFIG["opacity"])))
         except tk.TclError:
             pass
         self.root.configure(bg=self.BG)
         self.root.withdraw()  # start hidden; hotkeys show panels
 
+        px = panel_text_pixels(self.root.winfo_screenheight(), self.root.winfo_fpixels("1i"))
+        self.heading_font = ("Segoe UI", -round(px * 1.42), "bold")
+        self.control_font = ("Segoe UI", -round(px * .92))
+        self.root.option_add("*Button.Font", self.control_font)
+        self.root.option_add("*Label.Font", self.control_font)
+        self.body_fonts = [tkfont.Font(root=self.root, family="Consolas", size=-size)
+                           for size in range(px, max(15, px - 4), -1)]
         self.title_lbl = tk.Label(self.root, text="", bg=self.BG, fg=self.ACCENT,
-                                  font=("Segoe UI", 13, "bold"), anchor="w")
-        self.title_lbl.pack(fill="x", padx=12, pady=(10, 2))
-        self.body = tk.Label(self.root, text="", bg=self.BG, fg=self.FG,
-                             font=("Consolas", -16), justify="left", anchor="nw")
-        self.body.pack(fill="both", expand=True, padx=12, pady=4)
+                                  font=self.heading_font, anchor="w",
+                                  wraplength=self.root.winfo_screenwidth() - 128)
+        self.title_lbl.pack(fill="x", padx=16, pady=(12, 4))
+        content = tk.Frame(self.root, bg=self.BG)
+        content.pack(fill="both", expand=True, padx=16, pady=6)
+        self.viewport = tk.Canvas(content, bg=self.BG, highlightthickness=0, bd=0)
+        self.viewport.pack(side="left", fill="both", expand=True)
+        self.scrollbar = tk.Scrollbar(content, command=self.viewport.yview)
+        self.viewport.configure(yscrollcommand=self.scrollbar.set)
+        self.body = tk.Label(self.viewport, text="", bg=self.BG, fg=self.FG,
+                             font=self.body_fonts[0], justify="left", anchor="nw",
+                             padx=0, pady=0, bd=0)
+        self.viewport.create_window(0, 0, window=self.body, anchor="nw")
+        for widget in (self.body, self.viewport):
+            widget.bind("<MouseWheel>", self._scroll_body)
 
         self.action_row = tk.Frame(self.root, bg=self.BG)
-        self.action_row.pack(fill="x", padx=12, pady=(2, 0))
-        btn_row = tk.Frame(self.root, bg=self.BG)
+        self.footer = btn_row = tk.Frame(self.root, bg=self.BG)
         btn_row.pack(fill="x", padx=12, pady=(2, 10))
         self.trade_btn = tk.Button(btn_row, text="Open trade website",
                                    command=self._open_trade, bg="#2a2118",
@@ -1699,8 +1743,41 @@ class Overlay:
         self._dx, self._dy = e.x_root - self.root.winfo_x(), e.y_root - self.root.winfo_y()
 
     def _drag_move(self, e):
-        self.root.geometry(f"+{e.x_root - self._dx}+{e.y_root - self._dy}")
+        self._place_panel(e.x_root - self._dx, e.y_root - self._dy)
         self._update_panel_bounds()
+
+    def _place_panel(self, x, y):
+        root = self.root
+        x, y = panel_position(x, y, root.winfo_reqwidth(), root.winfo_reqheight(),
+                              root.winfo_screenwidth(), root.winfo_screenheight())
+        root.geometry(f"+{x}+{y}")
+
+    def _scroll_body(self, event):
+        if self.scrollbar.winfo_manager():
+            self.viewport.yview_scroll(-1 if event.delta > 0 else 1, "units")
+
+    def _layout_body(self, body, icons):
+        # Reserve room for header, actions, footer, spacing and screen edges.
+        available = self.root.winfo_screenheight() - 68 - sum(
+            w.winfo_reqheight() for w in (self.title_lbl, self.action_row, self.footer)
+            if w.winfo_manager())
+        rows = body.count("\n") + 1
+        for font in self.body_fonts:
+            pitch = font.metrics("linespace")
+            if rows * pitch <= available:
+                break
+        # Keep icon pitch in sync with the actual font, even on tall panels.
+        self.body.configure(text=body, font=font, wraplength=self.root.winfo_screenwidth() - 128)
+        self._icon_column(self.body, [icons.get(i) for i in range(rows)] if icons else [], pitch)
+        width, height = self.body.winfo_reqwidth(), self.body.winfo_reqheight()
+        if height > available:
+            self.scrollbar.pack(side="right", fill="y")
+        else:
+            self.scrollbar.pack_forget()
+        visible = max(1, available // pitch) * pitch
+        self.viewport.configure(width=width, height=min(height, visible),
+                                scrollregion=(0, 0, width, height), yscrollincrement=pitch)
+        self.viewport.yview_moveto(0)
 
     def _update_panel_bounds(self):
         try:
@@ -1748,13 +1825,11 @@ class Overlay:
                                 self._panel_bounds):
             self.hide()
 
-    def _icon_column(self, widget, rows, pitch=None):
-        from tkinter import font
+    def _icon_column(self, widget, rows, pitch):
         from PIL import ImageTk
         image = None
         if rows:
             try:
-                pitch = pitch or font.Font(root=self.root, font=widget["font"]).metrics("linespace")
                 column = item_icons.strip(_load_manifest(), self.cfg["league"], rows, pitch)
                 if column is not None:
                     image = ImageTk.PhotoImage(column, master=self.root)
@@ -1773,24 +1848,26 @@ class Overlay:
             if not game.foreground() and not game.own_window():
                 return
             self.title_lbl.config(text=f"Exalted — {title}")
-            self.body.config(text=body)
-            self._icon_column(self.title_lbl, [item_icon] if item_icon else [], 36)
-            rows = [icons.get(i) for i in range(body.count("\n") + 1)] if icons else []
-            self._icon_column(self.body, rows)
+            self._icon_column(self.title_lbl, [item_icon] if item_icon else [],
+                              round(self.body_fonts[0].metrics("linespace") * 1.65))
             for w in self.action_row.winfo_children():
                 w.destroy()
+            if actions:
+                self.action_row.pack(before=self.footer, fill="x", padx=12, pady=(2, 0))
+            else:
+                self.action_row.pack_forget()
             for label, cmd in (actions or []):
                 tk.Button(self.action_row, text=label, command=cmd,
                           bg="#2a2118", fg=self.ACCENT, relief="flat",
                           padx=8).pack(side="left", padx=(0, 6))
             self.root.update_idletasks()
+            self._layout_body(body, icons)
+            self.root.update_idletasks()
             if near_mouse:
-                x = self.root.winfo_pointerx() + 24
-                y = self.root.winfo_pointery() + 24
-                # Keep on screen (ultrawide-friendly clamp)
-                x = min(x, self.root.winfo_screenwidth() - self.root.winfo_width() - 8)
-                y = min(y, self.root.winfo_screenheight() - self.root.winfo_height() - 8)
-                self.root.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+                self._place_panel(self.root.winfo_pointerx() + 24,
+                                  self.root.winfo_pointery() + 24)
+            else:
+                self._place_panel(self.root.winfo_x(), self.root.winfo_y())
             self.root.deiconify()
             self.root.attributes("-topmost", True)
             self.root.update_idletasks()
@@ -3029,7 +3106,7 @@ class Overlay:
         win.configure(bg=self.BG)
         win.resizable(False, False)
         tk.Label(win, text="Exalted — Keybind settings", bg=self.BG,
-                 fg=self.ACCENT, font=("Segoe UI", 13, "bold"),
+                 fg=self.ACCENT, font=self.heading_font,
                  anchor="w").pack(fill="x", padx=12, pady=(10, 2))
         tk.Label(win, text="Click an action, then press the new key "
                            "combination. Applies immediately and "
