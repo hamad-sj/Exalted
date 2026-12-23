@@ -90,18 +90,48 @@ def update(url):
     return obj["payload"]
 
 
-def download_icon(entry):
+def decode_icon(data):
     from PIL import Image
-    url = entry["url"]
-    validate(url, icon=True)
-    if not re.fullmatch(r"[a-z0-9-]{1,175}\.webp", entry["file"]):
-        raise ValueError("Invalid cache key")
-    data, _ = request(url, icon=True)
+    if len(data) > 2_000_000:
+        raise ValueError("Oversized icon")
     with Image.open(io.BytesIO(data), formats=["PNG", "WEBP"]) as icon:
         if max(icon.size) > 1024 or getattr(icon, "is_animated", False):
             raise ValueError("Invalid icon size or animation")
-        icon.load()
-    atomic(ICONS / entry["file"], data)
+        return icon.convert("RGBA")
+
+
+def icon_path(folder, name):
+    if (not isinstance(name, str) or not re.fullmatch(r"[a-z0-9-]{1,175}\.webp", name)
+            or re.fullmatch(r"(aux|con|prn|nul|com\d|lpt\d)\.webp", name)):
+        raise ValueError("Invalid cache key")
+    return folder / name
+
+
+def read_icon(folder, name):
+    path = icon_path(folder, name)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Missing or linked icon")
+    with path.open("rb") as src:
+        data = src.read(2_000_001)
+    return data, decode_icon(data)
+
+
+def download_icon(entry, source=None):
+    url = entry["url"]
+    validate(url, icon=True)
+    target = icon_path(ICONS, entry["file"])
+    if source:
+        try:
+            data, _ = read_icon(*source)
+        except (OSError, ValueError, SyntaxError):
+            pass
+        else:
+            atomic(target, data)
+            return True
+    data, _ = request(url, icon=True)
+    decode_icon(data)
+    atomic(target, data)
+    return False
 
 
 def league():

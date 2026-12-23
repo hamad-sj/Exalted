@@ -1,4 +1,4 @@
-"""Exalted • local PoE2 overlay adapted from Exalted."""
+"""Exalted • local PoE2 overlay adapted from Exalt Eye."""
 from __future__ import annotations
 
 import ctypes
@@ -12,6 +12,7 @@ import webbrowser
 from pathlib import Path
 
 import game
+import item_icons
 import market
 import stash_scan
 
@@ -1502,7 +1503,7 @@ def loot_lines(loot: LootTracker, rates: dict,
     return lines
 
 
-def exchange_lines(ninja, hotkeys: dict | None = None) -> list[str]:
+def exchange_lines(ninja, hotkeys: dict | None = None, icons=None) -> list[str]:
     """Currency exchange helper body (pure — unit tested):
     live rates, conversions, what 1 div buys, top exchange items,
     best stackables to sell for chaos."""
@@ -1517,6 +1518,8 @@ def exchange_lines(ninja, hotkeys: dict | None = None) -> list[str]:
     lines.append("— What 1 div buys —")
     for name, value in currency[:8]:
         if value > 0:
+            if icons is not None:
+                icons[len(lines)] = name
             lines.append(f"{name:<34} x{1 / value:,.0f}   "
                          f"({format_price(value, rates)} each)")
     lines.append("")
@@ -1527,12 +1530,16 @@ def exchange_lines(ninja, hotkeys: dict | None = None) -> list[str]:
             continue
         everything += [(name, value, cat) for name, value in rows]
     for name, value, cat in sorted(everything, key=lambda r: -r[1])[:12]:
+        if icons is not None:
+            icons[len(lines)] = name
         lines.append(f"{name:<34} {format_price(value, rates):>10}  {cat}")
     lines.append("")
     lines.append("— Best to sell for chaos (0.5–3 chaos each) —")
     sellable = [(n, v) for n, v, _c in everything
                 if chaos and 0.5 <= v * chaos <= 3]
     for name, value in sorted(sellable, key=lambda r: -r[1])[:10]:
+        if icons is not None:
+            icons[len(lines)] = name
         lines.append(f"{name:<34} {value * chaos:.1f} chaos each")
     lines.append("")
     lines.append(f"Prices {price_age_text(ninja.fetched_at)} "
@@ -1711,8 +1718,23 @@ class Overlay:
                                 self._panel_bounds):
             self.hide()
 
+    def _icon_column(self, widget, rows, pitch=None):
+        from tkinter import font
+        from PIL import ImageTk
+        image = None
+        if rows:
+            try:
+                pitch = pitch or font.Font(root=self.root, font=widget["font"]).metrics("linespace")
+                column = item_icons.strip(_load_manifest(), self.cfg["league"], rows, pitch)
+                if column is not None:
+                    image = ImageTk.PhotoImage(column, master=self.root)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError, tk.TclError):
+                pass  # Missing art must never hide prices.
+        widget.configure(image=image or "", compound="left")
+        widget.icon_column = image  # Keep PhotoImage alive until the next panel.
+
     def show(self, title: str, body: str, near_mouse: bool = True,
-             auto_hide: bool = False, actions=None):
+             auto_hide: bool = False, actions=None, item_icon=None, icons=None):
         """Show the panel. auto_hide=True only for final Ctrl+F
         results: arms click-to-hide (+ opt-in timeout timer).
         Any other panel (progress, price check, categories) disarms,
@@ -1722,6 +1744,9 @@ class Overlay:
                 return
             self.title_lbl.config(text=f"Exalted — {title}")
             self.body.config(text=body)
+            self._icon_column(self.title_lbl, [item_icon] if item_icon else [], 36)
+            rows = [icons.get(i) for i in range(body.count("\n") + 1)] if icons else []
+            self._icon_column(self.body, rows)
             for w in self.action_row.winfo_children():
                 w.destroy()
             for label, cmd in (actions or []):
@@ -1818,7 +1843,8 @@ class Overlay:
                 self.show(item.display_name, "Rolls need a manual comparison on the trade website.")
                 return
             prices = self.ninja.prices()
-            value = prices.lookup(item.name if item.rarity == "Unique" else item.base_type)
+            icon_name = item.name if item.rarity == "Unique" else item.base_type
+            value = prices.lookup(icon_name)
             if value is None:
                 self.show(item.display_name, "No price in this league's local cache.")
                 return
@@ -1827,7 +1853,8 @@ class Overlay:
             self.loot.add(item.display_name, total)
             self.show(item.display_name,
                       f"{count} × {format_price(value, prices.rates)}    {format_price(total, prices.rates)}\n"
-                      f"Added to loot • {self.cfg['league']} • {self.ninja.age_text()}")
+                      f"Added to loot • {self.cfg['league']} • {self.ninja.age_text()}",
+                      item_icon=icon_name)
         except (ValueError, OSError, TradeUnavailable) as exc:
             self.show("Price check", str(exc))
         finally:
@@ -2724,13 +2751,14 @@ class Overlay:
             except TradeUnavailable as e:
                 self.show(title, f"poe.ninja unavailable: {e}", near_mouse=False)
                 return
-            lines = []
+            lines, icons = [], {}
             for cat in categories:
                 rows = ninja.categories.get(cat, [])[:top_n]
                 if not rows:
                     continue
                 lines.append(f"— {cat} —")
                 for name, value in rows:
+                    icons[len(lines)] = name
                     lines.append(f"{name:<38} {format_price(value, ninja.rates):>10}")
                 lines.append("")
             lines.append(f"League: {self.cfg['league']}  •  1 div = "
@@ -2738,7 +2766,7 @@ class Overlay:
                          f"{ninja.rates.get('exalted', 0):.0f} ex")
             lines.append(f"Prices {price_age_text(ninja.fetched_at)} "
                          f"({display_hotkey(self.hotkeys['hotkey_refresh_prices'])} to reload)")
-            self.show(title, "\n".join(lines) or "No data.", near_mouse=False)
+            self.show(title, "\n".join(lines) or "No data.", near_mouse=False, icons=icons)
         threading.Thread(target=worker, daemon=True).start()
 
     def currency_panel(self):
@@ -2779,9 +2807,10 @@ class Overlay:
                 self.show("Currency exchange",
                           f"poe.ninja unavailable: {e}", near_mouse=False)
                 return
+            icons = {}
             self.show("Currency exchange helper",
-                      "\n".join(exchange_lines(ninja, self.hotkeys)),
-                      near_mouse=False,
+                      "\n".join(exchange_lines(ninja, self.hotkeys, icons)),
+                      near_mouse=False, icons=icons,
                       actions=[("Reload prices", self.refresh_prices)])
         threading.Thread(target=worker, daemon=True).start()
 

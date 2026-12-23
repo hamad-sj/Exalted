@@ -1,14 +1,15 @@
 """User-initiated price and public icon synchronization. No game input."""
+import argparse
 import sys
-import time
 import urllib.error
 from urllib.parse import urlencode
 import market
+from item_icons import source_icons
 from price_sources import EXCHANGE_CATEGORIES, UNIQUE_CATEGORIES
 from stash_scan import ensure_icons, StashScanUnavailable
 
 
-def main(prices_only=False):
+def main(prices_only=False, icons_from=None):
     market.CACHE.mkdir(exist_ok=True, parents=True)
     selected = market.league()
     count = 0
@@ -37,7 +38,10 @@ def main(prices_only=False):
             if total:
                 print(f"\rIcons {done}/{total}", end="", flush=True)
         try:
-            result = ensure_icons(selected, report, allow_download=True)
+            sources = source_icons(icons_from)
+            if icons_from and not sources:
+                print("No usable Exalt Eye manifest in that folder. Using public icons.")
+            result = ensure_icons(selected, report, allow_download=True, sources=sources)
         except (OSError, StashScanUnavailable) as err:
             print("Icon sync failed.", err)
             return 1
@@ -51,4 +55,7 @@ def main(prices_only=False):
 
 
 if __name__ == "__main__":
-    sys.exit(main("--prices-only" in sys.argv))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--prices-only", action="store_true")
+    parser.add_argument("--icons-from", help="Path to an Exalt Eye icons folder")
+    sys.exit(main(**vars(parser.parse_args())))

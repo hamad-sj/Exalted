@@ -166,7 +166,7 @@ def _icon_footprint(url: str) -> tuple[int, int]:
     return 1, 1
 
 
-def ensure_icons(league: str, progress=None, allow_download=False) -> dict:
+def ensure_icons(league: str, progress=None, allow_download=False, sources=None) -> dict:
     """Return manifest {items: {key: {file, category, name, w, h}}}.
 
     Key is the display name for exchange stackables; unique variants
@@ -183,7 +183,7 @@ def ensure_icons(league: str, progress=None, allow_download=False) -> dict:
         if manifest and manifest.get("league") == league and manifest.get("items"):
             return manifest
         raise StashScanUnavailable("Run Sync.cmd to cache public item icons.")
-    if _manifest_fresh(manifest, league):
+    if _manifest_fresh(manifest, league) and not sources:
         return manifest
     if progress:
         progress(0, 0, "fetching icon list")
@@ -262,6 +262,7 @@ def ensure_icons(league: str, progress=None, allow_download=False) -> dict:
     total = len(wanted)
     todo = []
     used_files: dict[str, str] = {}
+    previous = {v["file"]: v.get("url") for v in (manifest or {}).get("items", {}).values()}
     for key, meta in sorted(wanted.items()):
         fname = _slug(key) + ".webp"
         # Two keys can slug-collide (apostrophes); keep files unique.
@@ -270,17 +271,24 @@ def ensure_icons(league: str, progress=None, allow_download=False) -> dict:
                 meta["url"].encode()).hexdigest()[:6] + ".webp"
         used_files[fname] = meta["url"]
         entry = {**meta, "file": fname}
-        if (ICONS_DIR / fname).exists():
-            items[key] = entry
-        else:
-            todo.append((key, entry))
+        if previous.get(fname) == meta["url"]:
+            try:
+                market.read_icon(ICONS_DIR, fname)
+            except (OSError, ValueError, SyntaxError):
+                pass
+            else:
+                items[key] = entry
+                continue
+        todo.append((key, entry))
 
     def fetch(job):
         key, entry = job
-        market.download_icon(entry)
-        return key, entry
+        source = (sources or {}).get((entry["name"], entry["url"]))
+        imported = market.download_icon(entry, source)
+        return key, entry, imported
 
     done = len(items)
+    reused = 0
     last_progress = 0.0
     if progress:
         progress(done, total, "")
@@ -289,7 +297,8 @@ def ensure_icons(league: str, progress=None, allow_download=False) -> dict:
         for fut in as_completed(futures):
             done += 1
             try:
-                key, entry = fut.result()
+                key, entry, imported = fut.result()
+                reused += int(imported)
                 items[key] = entry
             except Exception:  # noqa: BLE001 - one bad icon shouldn't kill all
                 pass
@@ -303,6 +312,8 @@ def ensure_icons(league: str, progress=None, allow_download=False) -> dict:
     if len(items) < 100:
         raise StashScanUnavailable("Too few valid icons. Existing cache preserved.")
     market.atomic(MANIFEST_PATH, json.dumps(manifest, indent=1).encode())
+    if sources:
+        print(f"\nReused {reused} icons from Exalt Eye.")
     return manifest
 
 
@@ -523,7 +534,7 @@ def build_templates(manifest: dict):
     names, rows, coarse_rows, metas = [], [], [], []
     for key, meta in sorted(manifest["items"].items()):
         try:
-            icon = Image.open(ICONS_DIR / meta["file"]).convert("RGBA")
+            _, icon = market.read_icon(ICONS_DIR, meta["file"])
         except Exception:  # noqa: BLE001 - skip unreadable icon files
             continue
         bg = Image.new("RGBA", icon.size, _BG + (255,))
@@ -975,7 +986,7 @@ def _unique_matrix(names, template_meta, footprint):
             comp = None
             if vec is None:
                 try:
-                    icon = Image.open(ICONS_DIR / fname).convert("RGBA")
+                    _, icon = market.read_icon(ICONS_DIR, fname)
                 except Exception:  # noqa: BLE001 - skip unreadable icon
                     continue
                 bg = Image.new("RGBA", icon.size, (8, 10, 38, 255))
@@ -998,8 +1009,7 @@ def _unique_matrix(names, template_meta, footprint):
                 if dvec is None:
                     if comp is None:
                         try:
-                            icon = Image.open(
-                                ICONS_DIR / fname).convert("RGBA")
+                            _, icon = market.read_icon(ICONS_DIR, fname)
                         except Exception:  # noqa: BLE001
                             continue
                         bg = Image.new("RGBA", icon.size,
@@ -1524,7 +1534,7 @@ def _gem_templates() -> dict:
         out = {}
         for gem_type, fname in _GEM_ICON_FILES.items():
             try:
-                icon = Image.open(ICONS_DIR / fname).convert("RGBA")
+                _, icon = market.read_icon(ICONS_DIR, fname)
             except Exception:  # noqa: BLE001 - icon DB incomplete
                 continue
             bg = Image.new("RGBA", icon.size, (8, 10, 38, 255))

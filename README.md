@@ -12,6 +12,18 @@ An unofficial, local-first price overlay for Path of Exile 2 on Windows. **Alpha
 
 The overlay works from the local cache. Run **Sync.cmd** again for newer data, then press **Ctrl+Shift+R** to reload prices. Restart after changing leagues or replacing icons. Sync respects a minimum one-hour price cache and reuses downloaded icons.
 
+## Exalt Eye item icons
+
+Exalted uses the same item images as Exalt Eye for recognition, hover checks, the currency exchange and F6–F10 panels. Exalt Eye's source ZIP excludes the item cache. You can use **Sync.cmd** without installing or running Exalt Eye.
+
+If you already have an Exalt Eye cache, **Sync.cmd** looks for a sibling folder called `exalt-eye-main`, `exalt-eye` or `Exalt Eye` containing `icons/manifest.json`. For any other location, run this in PowerShell from the Exalted folder after setup, replacing the example path.
+
+```powershell
+.\.venv\Scripts\python.exe -E -s -B -X utf8 sync.py --icons-from "D:\Games\Exalt Eye\icons"
+```
+
+Sync compares each name and image URL against the market data. It copies matching, decodable PNG or WebP files and fetches missing images from the approved public sources. It leaves the original folder untouched, skips scripts and template archives, and rebuilds recognition templates locally. Missing art leaves the price text visible. Only use a cache you trust, since matching metadata cannot prove the artwork is genuine.
+
 ## Shortcuts
 
 | Key | Action |
