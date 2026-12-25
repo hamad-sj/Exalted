@@ -1,5 +1,10 @@
 # Exalted changelog
 
+## v0.8.2 (2026-12-25)
+
+- Runeshape labels sit to the right of the reward names. Shorter price counts keep the list readable.
+- The summary clears all six rows when switching between the armour and weapon lists. Press Ctrl+F again to compare the new choices.
+
 ## v0.8.1 (2026-12-25)
 
 - Open Runeshape Combinations and press **Ctrl+F** to compare unique armour and weapon choices. Look beside the rows for stars and below the list for the reason.

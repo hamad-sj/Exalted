@@ -58,8 +58,8 @@ def test_scan_compares_names_not_variants_or_special_drops():
         ("Temporalis", "Silk Robe", 5000), ("Bad", "Cap", float("nan"))])
     rows = [(183, "Helmet"), (233, "Boots"), (284, "Body Armour")]
     specs, totals, _ = rune.recommend(rows, prices, 1152)
-    assert specs[0][2] == "0 at 5d+   ·   2 at 1d+"
-    assert specs[1][2].startswith("★ 1 at 5d+")
+    assert specs[0][2] == "2 at 1+ div"
+    assert specs[1][2].startswith("★ 1 at 5+ div")
     assert specs[2][2] == "No data" and "Partial" in totals[1][2]
     assert "Pick Boots" in totals[0][2]
     assert all(x > 540 for x, *_ in specs)
@@ -104,3 +104,27 @@ def test_ctrl_f_routes_to_local_market_before_icon_scan():
         app.ninja.prices.side_effect = TradeUnavailable("No cache")
         app._smart_worker()
         assert "Sync.cmd" in app.show.call_args.args[1]
+
+
+def test_repeat_scan_keeps_book_clear_when_switching_to_longer_list():
+    armour = ("Helmet", "Gloves", "Boots", "Body Armour")
+    weapons = ("Sword", "Two Hand Mace", "Talisman", "Spear", "Quarterstaff", "One Hand Mace")
+    prices = NinjaPrices("Test", unique_quotes=[("A", "Iron Helm", 5), ("B", "Gold Gloves", .3),
+                                               ("C", "War Spear", .4), ("D", "Giant Maul", 1)])
+    for height in (720, 1080, 1152, 1440, 2160):
+        scale = height / 1152
+        size = (round(2048*scale), height)
+        frames = [book(group).resize(size) for group in (armour, weapons)]
+        old = []
+        for image, group in zip(frames * 2, (armour, weapons) * 2):
+            rows = rune.detect(overlay.mask_pill_rects(image, old))
+            assert [k for _, k in rows] == list(group)
+            specs, totals, _ = rune.recommend(rows, prices, height)
+            old = []
+            for x, y, _, _, _, anchor in specs:
+                pad = max(2, round(4*max(.6, height/1440)))
+                assert anchor == "left" and x-pad-2 >= round(590*scale)
+                old.append((x-pad, y-round(24*scale), x+round(225*scale), y))
+            for x, y, _, (_, h) in totals:
+                assert y-h/2-2 > round(457*scale)
+                old.append((x-round(200*scale), y-h/2, x+round(200*scale), y+h/2))

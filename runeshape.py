@@ -70,6 +70,13 @@ _PROFILES = {
 }
 
 
+# Shared layout in 1152-high client coordinates. Keep drawn labels and
+# their rescan masks outside the book crop, including the rightmost glyph.
+_BOOK_RIGHT = 590
+_LABEL_X = _BOOK_RIGHT + 14
+_SIXTH_ROW_Y = 435
+
+
 def _match(pixels):
     import numpy as np
     # Reject stray dark pixels. Measure the ink relative to the parchment.
@@ -108,8 +115,8 @@ def detect(img, ocr=None):
     from PIL import Image
     scale = img.height / 1152
     # The book is anchored to the left edge and scales with client height.
-    crop = img.crop((0, 0, round(590*scale), round(760*scale))).convert("L")
-    book = crop.resize((590, 760), Image.Resampling.BILINEAR)
+    crop = img.crop((0, 0, round(_BOOK_RIGHT*scale), round(760*scale))).convert("L")
+    book = crop.resize((_BOOK_RIGHT, 760), Image.Resampling.BILINEAR)
     a = np.asarray(book)
     rows = []
     for i in range(11):
@@ -173,13 +180,15 @@ def recommend(rows, prices, height):
         else:
             high, mid, typical = score
             if best[1] and len({s[:2] for s in available.values()}) > 1:
-                label = f"{high} at 5d+   ·   {mid} at 1d+"
+                label = f"{mid} at 1+ div" if mid else "None at 1+ div"
+                if high:
+                    label = f"{high} at 5+ div   ·   {label}"
             else:
                 price = (format_price(typical, prices.rates) if prices.rates.get("exalted")
                          else f"{typical:.3g} div")
                 label = f"Median {price}"
         mark = "★ " if star else ""
-        specs.append((round(558*scale), y+round(10*scale), mark+label,
+        specs.append((round(_LABEL_X*scale), y+round(10*scale), mark+label,
                       "#ffd75e" if star else "#f2e7cd", 13, "left"))
         lines.append(f"{mark}{kind}   {label}")
     if not leaders:
@@ -190,15 +199,17 @@ def recommend(rows, prices, height):
         title = "Tied categories · " + ("see stars" if len(leaders) < len(available) else "no clear pick")
     else:
         runner_up = sorted(available.values(), reverse=True)[1]
-        basis = ("most names at 5+ div" if best[0] > runner_up[0] else
-                 "most names at 1+ div" if best[1] > runner_up[1] else "higher median")
+        basis = ("most uniques at 5+ div" if best[0] > runner_up[0] else
+                 "most uniques at 1+ div" if best[1] > runner_up[1] else "higher median")
         title = f"Pick {leaders[0]}   ·   {basis}"
     notes = [title]
     if leaders:
         scope = "Partial prices" if len(available) < len(rows) else "Market comparison"
         notes.append(f"{scope} · Drop odds unknown")
         notes.append(f"{prices.league}   ·   {price_age_text(prices.fetched_at)}")
-    totals = [(round(314*scale), rows[-1][0]+round((54+i*30)*scale), text,
+    # A four-row summary used to cover rows five and six on the next scan.
+    bottom = max(rows[-1][0], round(_SIXTH_ROW_Y*scale))
+    totals = [(round(314*scale), bottom+round((54+i*30)*scale), text,
                (max(10, round((17 if i == 0 else 15)*scale)), max(16, round(26*scale))))
               for i, text in enumerate(notes)]
     return specs, totals, notes + lines
