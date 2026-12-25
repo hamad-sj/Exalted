@@ -4,9 +4,11 @@ An unofficial, local-first price and gear comparison overlay for Path of Exile 2
 
 Check the installed version in the startup console, in **F3** settings, or by running `.\exalt.cmd --version` from PowerShell. See [CHANGELOG.md](CHANGELOG.md) for release history.
 
+[Latest Windows release](https://github.com/hamad-sj/Exalted/releases/latest) · [All versions](https://github.com/hamad-sj/Exalted/releases)
+
 ## First run
 
-1. Extract this version’s ZIP to a new folder. Review the scripts before running them.
+1. Under **Assets**, download **Exalted-vX.Y.Z.zip** and extract it to a new folder. Review the scripts before running them.
 2. Install 64-bit [Python 3.13 for Windows](https://www.python.org/downloads/windows/) with Tcl/Tk. Enable the option to add Python to PATH. Use the English game client and install English Windows OCR for text recognition.
 3. Open **Setup.cmd** as a regular user. This creates a local virtual environment and installs pinned, hash-checked binary wheels from PyPI. Stop if a hash check fails.
 4. Open the numbered **Exalted-vX.Y.Z.cmd** launcher or the permanent **exalt.cmd** shortcut and leave its console running. Both sync public market prices and icons before starting the overlay. The first download can take several minutes. Future launches respect the one-hour minimum price cache and reuse downloaded icons. If sync fails, the overlay starts with available cached data.
@@ -118,6 +120,9 @@ After setup, run `.venv\Scripts\python.exe -B -X utf8 check.py` from the project
 
 1. Run `.venv\Scripts\python.exe bump_version.py X.Y.Z` with the next version. This renames the launcher and updates `VERSION` together. Increase the patch for fixes, minor for new features and major for breaking changes.
 2. Add a dated entry at the top of `CHANGELOG.md` and run `.venv\Scripts\python.exe -B -X utf8 check.py`.
-3. Commit the tested changes and tag that commit with the version prefixed by `v`.
+3. Push the tested changes together to `main`. A change to `VERSION` triggers **Publish Windows release**. It creates the version tag, release notes, SHA-256 checksum and Windows ZIP.
+4. Verify the download on the Releases page. To retry a failed run, use **Actions → Publish Windows release → Run workflow** on `main`. Existing releases are left unchanged.
+
+To preview the ZIP and notes locally, run `python scripts/release.py` from a Git clone. It packages the committed files from `HEAD` into `dist`.
 
 Adapted from [Exalt Eye](https://github.com/exalteye-poe2/exalt-eye/tree/68f70ae8f8ca6503eed01d1a076ca5d7798b773d) under the [MIT license](LICENSE). The original copyright notice is preserved. This repository distributes source code and tests. Game assets and player screenshots are excluded.
