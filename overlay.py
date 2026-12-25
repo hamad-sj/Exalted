@@ -14,12 +14,17 @@ import webbrowser
 from pathlib import Path
 
 import game
-import gear_sales
+import gear_guide
+import gear_panel
+import general_score
+import craft_panel
+import craft_prices
 import item_icons
 import tk_runtime
 import market
 import stash_scan
 
+from app_version import TITLE
 from item_parser import parse_item
 from price_sources import (NinjaClient,
                            TradeUnavailable, format_price, format_total_price,
@@ -48,6 +53,8 @@ LOOT_PATH = APP_DIR / "loot_session.json"
 DEFAULT_CONFIG = {
     "league": market.DEFAULT_LEAGUE,
     "hotkey_price_check": "ctrl+e",
+    "hotkey_guide": "ctrl+g",
+    "confirm_unowned_copy": False,
     "scan_bindings_version": 2,
     "hotkey_scan": "ctrl+shift+f",
     "hotkey_visible_scan": "ctrl+f",
@@ -143,6 +150,7 @@ HOTKEY_ACTIONS = (
     ("hotkey_refresh_prices", "Reload prices"),
     ("hotkey_hide", "Hide panel / labels"),
     ("hotkey_settings", "Keybind settings"),
+    ("hotkey_guide", "Gear and Crafting Guide"),
 )
 HOTKEY_DEFAULTS = {k: DEFAULT_CONFIG[k] for k, _ in HOTKEY_ACTIONS}
 _MODIFIERS = ("ctrl", "alt", "shift", "win")
@@ -1626,6 +1634,10 @@ class Overlay:
         self.ninja = NinjaClient(cfg["league"], cfg["ninja_ttl_seconds"])
         self.rates = {}
         self.loot = LootTracker()
+        self.guide_path = APP_DIR / "guide.json"
+        self.guide = gear_guide.load(self.guide_path)
+        if not self.guide and not self.guide_path.exists():
+            self.guide = gear_guide.load(Path(__file__).with_name("guide-example.json"))
         self._busy = False
         self._scanning = False
         self._stash_scanning = False
@@ -1642,7 +1654,7 @@ class Overlay:
 
         _set_dpi_awareness()
         self.root = tk_runtime.create_root()
-        self.root.title("Exalted")
+        self.root.title(TITLE)
         self.root.overrideredirect(True)          # borderless
         self.root.attributes("-topmost", True)    # over Windowed Fullscreen
         try:
@@ -1672,7 +1684,8 @@ class Overlay:
         self.body = tk.Label(self.viewport, text="", bg=self.BG, fg=self.FG,
                              font=self.body_fonts[0], justify="left", anchor="nw",
                              padx=0, pady=0, bd=0)
-        self.viewport.create_window(0, 0, window=self.body, anchor="nw")
+        self.body_window = self.viewport.create_window(0, 0, window=self.body, anchor="nw")
+        self.guide_table = None
         for widget in (self.body, self.viewport):
             widget.bind("<MouseWheel>", self._scroll_body)
 
@@ -1747,6 +1760,11 @@ class Overlay:
         self._place_panel(e.x_root - self._dx, e.y_root - self._dy)
         self._update_panel_bounds()
 
+    def _center_panel(self):
+        root = self.root
+        self._place_panel((root.winfo_screenwidth() - root.winfo_reqwidth()) // 2,
+                          (root.winfo_screenheight() - root.winfo_reqheight()) // 2)
+
     def _place_panel(self, x, y):
         root = self.root
         x, y = panel_position(x, y, root.winfo_reqwidth(), root.winfo_reqheight(),
@@ -1757,7 +1775,7 @@ class Overlay:
         if self.scrollbar.winfo_manager():
             self.viewport.yview_scroll(-1 if event.delta > 0 else 1, "units")
 
-    def _layout_body(self, body, icons):
+    def _layout_body(self, body, icons, comparison=None):
         # Reserve room for header, actions, footer, spacing and screen edges.
         available = self.root.winfo_screenheight() - 68 - sum(
             w.winfo_reqheight() for w in (self.title_lbl, self.action_row, self.footer)
@@ -1767,10 +1785,21 @@ class Overlay:
             pitch = font.metrics("linespace")
             if rows * pitch <= available:
                 break
-        # Keep icon pitch in sync with the actual font, even on tall panels.
-        self.body.configure(text=body, font=font, wraplength=self.root.winfo_screenwidth() - 128)
-        self._icon_column(self.body, [icons.get(i) for i in range(rows)] if icons else [], pitch)
-        width, height = self.body.winfo_reqwidth(), self.body.winfo_reqheight()
+        if self.guide_table is not None:
+            self.viewport.itemconfigure(self.body_window, window=self.body)
+            self.guide_table.destroy()
+            self.guide_table = None
+        if comparison is not None:
+            render = craft_panel.table if isinstance(comparison, craft_panel.View) else gear_panel.comparison_table
+            self.guide_table = render(self, body, comparison)
+            self.viewport.itemconfigure(self.body_window, window=self.guide_table)
+            self.root.update_idletasks()
+            widget = self.guide_table
+        else:
+            self.body.configure(text=body, font=font, wraplength=self.root.winfo_screenwidth() - 128)
+            self._icon_column(self.body, [icons.get(i) for i in range(rows)] if icons else [], pitch)
+            widget = self.body
+        width, height = widget.winfo_reqwidth(), widget.winfo_reqheight()
         if height > available:
             self.scrollbar.pack(side="right", fill="y")
         else:
@@ -1826,12 +1855,21 @@ class Overlay:
                                 self._panel_bounds):
             self.hide()
 
-    def _icon_column(self, widget, rows, pitch):
+    @staticmethod
+    def _craft_manifest():
+        # One read per render even when comparing several recipes.
+        try:
+            return _load_manifest() or {}
+        except (OSError, ValueError, RecursionError):
+            return {}
+
+    def _icon_column(self, widget, rows, pitch, manifest=None):
         from PIL import ImageTk
         image = None
         if rows:
             try:
-                column = item_icons.strip(_load_manifest(), self.cfg["league"], rows, pitch)
+                column = item_icons.strip(_load_manifest() if manifest is None else manifest,
+                                          self.cfg["league"], rows, pitch)
                 if column is not None:
                     image = ImageTk.PhotoImage(column, master=self.root)
             except (OSError, ValueError, KeyError, TypeError, AttributeError, tk.TclError):
@@ -1841,7 +1879,7 @@ class Overlay:
 
     def show(self, title: str, body: str, near_mouse: bool = True,
              auto_hide: bool = False, actions=None, item_icon=None, icons=None,
-             compact=False, entry=None):
+             compact=False, comparison=None):
         """Show the panel. auto_hide=True only for final Ctrl+F
         results: arms click-to-hide (+ opt-in timeout timer).
         Any other panel (progress, price check, categories) disarms,
@@ -1865,24 +1903,14 @@ class Overlay:
                 self.action_row.pack(before=self.footer, fill="x", padx=12, pady=(2, 0))
             else:
                 self.action_row.pack_forget()
-            if entry is not None:
-                field = tk.Entry(self.action_row, textvariable=entry, width=29,
-                                 font=self.control_font, bg="#2a2118", fg=self.FG,
-                                 insertbackground=self.FG)
-                field.pack(side="left", padx=(0, 8))
-                field.focus_set()
             for label, cmd in (actions or []):
                 tk.Button(self.footer if compact else self.action_row, text=label, command=cmd,
                           bg="#2a2118", fg=self.ACCENT, relief="flat",
                           padx=8).pack(side="left", padx=(0, 6))
             self.root.update_idletasks()
-            self._layout_body(body, icons)
+            self._layout_body(body, icons, comparison)
             self.root.update_idletasks()
-            if near_mouse:
-                self._place_panel(self.root.winfo_pointerx() + 24,
-                                  self.root.winfo_pointery() + 24)
-            else:
-                self._place_panel(self.root.winfo_x(), self.root.winfo_y())
+            self._center_panel()
             self.root.deiconify()
             self.root.attributes("-topmost", True)
             self.root.update_idletasks()
@@ -1953,9 +1981,24 @@ class Overlay:
         if self._busy or not game.foreground():
             return
         self._busy = True
-        game.copy_item(self.root, self._finish_copy)
+        game.copy_item(self.root, self._finish_copy,
+                       confirm_unowned=self.cfg["confirm_unowned_copy"])
 
-    def _finish_copy(self, text, reason="", sequence=None):
+    def edit_guide(self, item=None):
+        self._close_settings()
+        gear_panel.edit_build(self, self.guide_path, item)
+
+    def guide_check(self):
+        if self._busy or not game.foreground():
+            return
+        if not self.guide:
+            self.edit_guide()
+            return
+        self._busy = True
+        game.copy_item(self.root, lambda *args: self._finish_copy(*args, guide=True),
+                       confirm_unowned=self.cfg["confirm_unowned_copy"])
+
+    def _finish_copy(self, text, reason="", sequence=None, guide=False):
         try:
             if reason == "unowned" and sequence:
                 def paste():
@@ -1964,7 +2007,7 @@ class Overlay:
                         return
                     current, sequence = sequence, None
                     pasted = game.paste_unowned_item(current)
-                    self._finish_copy(pasted, "" if pasted else "changed")
+                    self._finish_copy(pasted, "" if pasted else "changed", guide=guide)
 
                 self.show("Confirm item paste",
                           "Windows couldn't identify the clipboard owner.\n"
@@ -1979,10 +2022,12 @@ class Overlay:
                     "unavailable": "Windows clipboard access is unavailable.",
                     "foreign": "Another app owns the new copy. Exalted skipped it.",
                     "changed": "The copy changed or expired. Check the item again.",
-                    "focus": "Keep PoE2 focused until the price appears.",
+                    "focus": "Keep PoE2 focused until the item appears.",
                     "text": "The copied item had no readable text.",
+                    "format": "No English PoE2 item detected. Hover the item and try again.",
                 }
-                self.show("Price check", messages.get(reason, "Copy failed. Try again."))
+                self.show("Gear guide" if guide else "Price check",
+                          messages.get(reason, "Copy failed. Try again."))
                 return
             text = text.lstrip("\ufeff \t\r\n")
             item = parse_item(text)
@@ -1990,7 +2035,7 @@ class Overlay:
                 self.show("Item format not recognized",
                           "Exalted needs an English PoE2 item description.")
                 return
-            if item.rarity in ("Rare", "Magic"):
+            if guide or (item.rarity in ("Rare", "Magic", "Normal") and not item.is_stackable):
                 self._gear_check(item)
                 return
             prices = self.ninja.prices()
@@ -2011,46 +2056,100 @@ class Overlay:
         finally:
             self._busy = False
 
-    def _gear_check(self, item, expanded=False, near_mouse=True):
+    def _gear_check(self, item, index=0, near_mouse=True):
+        rating = general_score.assess(item)
+        if not self.guide and not rating:
+            self.edit_guide(item)
+            return
+        actions = [("Change build" if self.guide else "Link build", lambda: self.edit_guide(item))]
+        targets = gear_guide.targets(self.guide, item) if self.guide else ()
+        identity = f"{item.display_name}   ·   {item.rarity}   ·   iLvl {item.item_level or '?'}"
+        if not targets or item.unidentified:
+            message = ("Identify this item before comparing rolls." if item.unidentified else
+                       "Link a build to compare your gear." if not self.guide else
+                       f"No {item.item_class} equipped in {self.guide.variant}.")
+            if rating:
+                actions.insert(0, ("Improve", lambda: self.improve(item, None)))
+                self.show("Build —     " + rating.label, identity + "\n" + message, near_mouse=near_mouse,
+                          actions=actions, compact=True, comparison=rating)
+                return
+            self.show("Gear and Crafting Guide", message, actions=actions, compact=True)
+            return
+        target = targets[index % len(targets)]
+        comparison = gear_guide.compare(item, target)
+        if len(targets) > 1:
+            actions.insert(0, (f"Next slot ({index % len(targets) + 1}/{len(targets)})",
+                               lambda: self._gear_check(item, index + 1, False)))
+        if target.trade:
+            actions.insert(0, ("Find on trade", lambda: webbrowser.open(target.trade)))
+        else:
+            actions.insert(0, ("Open build", lambda: webbrowser.open(self.guide.url)))
+        if target.mods or rating:
+            actions.insert(0, ("Improve", lambda: self.improve(item, target, index)))
+        score = comparison.score
+        heading = f"Build {score}/100" if score is not None else "Build —"
+        body = (f"{self.guide.variant}   ·   {target.slot}\n"
+                f"{item.display_name}   →   {target.name}")
+        if rating:
+            heading += "     " + rating.label
+            body += "\n" + rating.summary + (" · partial" if rating.partial else "")
+
+            def details():
+                back = [("Back", lambda: self._gear_check(item, index, False))]
+                back.append(("Improve", lambda: self.improve(item, target, index)))
+                self.show(heading, identity, near_mouse=False, actions=back, compact=True, comparison=rating)
+
+            actions.insert(1, ("Score details", details))
+        else:
+            heading = "Gear and Crafting Guide    " + heading
+        if target.unique and (item.rarity != "Unique" or item.name != target.name):
+            body += "\nDifferent item · guide requires a unique. Score covers mods only."
+        if item.corrupted or item.mirrored:
+            body += "\nCorrupted or mirrored · check crafting restrictions."
+        if not target.mods:
+            body += "\nThis target has no explicit rolls to score."
+        if not target.trade:
+            body += "\nMobalytics did not provide a supported trade link."
+        self.show(heading, body, near_mouse=near_mouse, actions=actions, compact=True,
+                  comparison=comparison if target.mods else None)
+
+    def improve(self, item, target, index=0):
+        actions = []
+        lines = [item.display_name]
+        if target and target.mods:
+            actions.append(("My build", lambda: self._craft_route(item, target, index)))
+            lines.append(f"My build   ·   Match {target.name} in {self.guide.variant}.")
+        if general_score.assess(item):
+            actions.append(("General", lambda: self._craft_route(item, None, index)))
+            lines.append("General   ·   Improve one slot using this item's rolls.")
+        if not target or not target.mods:
+            actions.append(("Change build" if self.guide else "Link build", lambda: self.edit_guide(item)))
+        actions.append(("Back", lambda: self._gear_check(item, index, False)))
+        self.show("Improve for which goal?", "\n".join(lines), near_mouse=False,
+                  actions=actions, compact=True)
+
+    def _craft_route(self, item, target, index, fresh=False):
         league = self.cfg["league"]
-        summary, detail = gear_sales.panel(item, league, self.ninja.prices().rates, APP_DIR)
-
-        def toggle():
-            self._gear_check(item, not expanded, False)
-
-        actions = [("Collapse" if expanded else "Expand", toggle)]
-        if expanded and item.item_level and item.explicit_mods and not item.unidentified:
-            actions.append(("Record sale", lambda: self._sale_form(item)))
-        self.show(item.display_name, detail if expanded else summary,
-                  near_mouse=near_mouse, actions=actions, compact=not expanded)
-
-    def _sale_form(self, item):
-        entry = tk.StringVar(master=self.root)
-
-        def back():
-            self._gear_check(item, True, False)
-
-        def save():
-            try:
-                gear_sales.record_sale(item, self.cfg["league"], APP_DIR, entry.get())
-            except ValueError as exc:
-                form(str(exc))
-            except OSError:
-                form("Could not save the sale locally.")
-            else:
-                back()
-
-        def form(error=""):
-            from datetime import datetime
-            example = datetime.now().strftime("%Y-%m-%d %H:%M")
-            body = ("Only record this piece if it actually sold.\n"
-                    "Enter price, currency (ex, chaos, div) and local sale time.\n"
-                    f"Example   45 ex {example}\n"
-                    "Saves the item stats and transaction on this PC.")
-            self.show(item.display_name, body + ("\n" + error if error else ""),
-                      near_mouse=False, entry=entry, actions=[("Confirm sale", save), ("Cancel", back)])
-
-        form()
+        if getattr(getattr(self, "_craft_prices", None), "league", None) != league:
+            self._craft_prices = craft_prices.PriceBook(league)
+        view = craft_panel.View(item, target, fresh, self._craft_prices)
+        actions = [("Back", lambda: self._gear_check(item, index, False))]
+        if target is None:
+            body = f"{item.display_name}   ·   {item.rarity}   ·   iLvl {item.item_level or '?'}"
+            self.show("Improve   ·   General", body, near_mouse=False, actions=actions,
+                      compact=True, comparison=view)
+            return
+        if not target.unique:
+            actions.append(("Current item" if fresh else "Fresh base",
+                            lambda: self._craft_route(item, target, index, not fresh)))
+        if target.trade:
+            actions.append(("Find on trade", lambda: webbrowser.open(target.trade)))
+        else:
+            actions.append(("Open build", lambda: webbrowser.open(self.guide.url)))
+        base = "New normal base" if fresh else f"{item.rarity} · iLvl {item.item_level or '?'} · {item.display_name}"
+        self.show("My build   ·   " + target.name, self.guide.variant + "   ·   " + base,
+                  near_mouse=False, actions=actions,
+                  compact=True, comparison=view)
 
     # ---------------------------------------------------------- smart scan
     def smart_scan(self, visible=False):
@@ -2642,7 +2741,7 @@ class Overlay:
                 body = ("Nothing priced found on screen.\n\n"
                         "Smart scan auto-detects stash / reward / printed "
                         "windows. Gear rewards aren't icon-priced — "
-                        "hover + Ctrl+E for those.")
+                        "hover + Ctrl+G to compare.")
                 pill = [(img.width // 2, img.height - 40,
                          "Nothing priced found")]
                 self._show_scan_results([], [], pill,
@@ -2672,7 +2771,7 @@ class Overlay:
                          f"  •  {len(matches)} items")
             if icon_result and icon_result["unmatched_cells"]:
                 lines.append(f"{icon_result['unmatched_cells']} reward "
-                             "icons unrecognized (gear — Ctrl+E to price)")
+                             "icons unrecognized (gear — Ctrl+G to compare)")
             lines.append(f"League: {self.cfg['league']}  •  poe.ninja prices")
             # Price labels on the reward icons themselves — the core
             # deliverable: glance at the grid, grab the starred one.
@@ -3099,6 +3198,7 @@ class Overlay:
     def _action_handlers(self):
         return {
             "hotkey_price_check": self.price_check,
+            "hotkey_guide": self.guide_check,
             "hotkey_scan": self.smart_scan,
             "hotkey_visible_scan": lambda: self.smart_scan(visible=True),
             "hotkey_exchange": self.exchange_panel,
@@ -3157,11 +3257,11 @@ class Overlay:
                 self._settings_win = None
         win = tk.Toplevel(self.root)
         self._settings_win = win
-        win.title("Exalted — Keybind settings")
+        win.title(f"{TITLE} — Keybind settings")
         win.attributes("-topmost", True)
         win.configure(bg=self.BG)
         win.resizable(False, False)
-        tk.Label(win, text="Exalted — Keybind settings", bg=self.BG,
+        tk.Label(win, text=f"{TITLE} — Keybind settings", bg=self.BG,
                  fg=self.ACCENT, font=self.heading_font,
                  anchor="w").pack(fill="x", padx=12, pady=(10, 2))
         tk.Label(win, text="Click an action, then press the new key "
@@ -3188,6 +3288,8 @@ class Overlay:
         self._settings_status.pack(fill="x", padx=12, pady=(8, 4))
         btn_row = tk.Frame(win, bg=self.BG)
         btn_row.pack(fill="x", padx=12, pady=(2, 10))
+        tk.Button(btn_row, text="Link build", command=self.edit_guide, bg="#392c1a",
+                  fg=self.ACCENT, relief="flat", padx=8).pack(side="left", padx=(0, 6))
         tk.Button(btn_row, text="Reset defaults",
                   command=self._reset_hotkeys, bg="#2a2118",
                   fg=self.FG, relief="flat", padx=8).pack(side="left")
@@ -3290,7 +3392,7 @@ class Overlay:
         for problem in self._hotkey_problems:
             print(f"[keybinds] {problem}")
         self._register_hotkeys()
-        print(f"Exalted running — league: {self.cfg['league']}")
+        print(f"{TITLE} running — league: {self.cfg['league']}")
         if self.hotkeys.get("hotkey_visible_scan"):
             print("Visible scan reads the primary display once while PoE2 fills it. "
                   "Hide notifications and other windows first.")

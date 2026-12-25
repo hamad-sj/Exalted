@@ -363,13 +363,20 @@ CHAOS_STACK = ("Item Class: Stackable Currency\r\nRarity: Currency\r\nChaos Orb\
                "--------\r\nStack Size: 13/20\r\n")
 
 
-def _copy_trial(delay=0, owner=1, busy=0, held=True, lose_focus=False, sent=None):
+def _copy_trial(delay=0, owner=1, busy=0, held=True, lose_focus=False, sent=None,
+                text=CHAOS_STACK, confirm=False, replace_at=None):
     clock = [0]
     def after(ms, callback):
         clock[0] += ms
         callback()
     api = Mock()
-    api.GetClipboardSequenceNumber.side_effect = lambda: 5 if clock[0] < delay else 6
+
+    def sequence():
+        if replace_at is not None and clock[0] >= replace_at:
+            return 7
+        return 5 if clock[0] < delay else 6
+
+    api.GetClipboardSequenceNumber.side_effect = sequence
     api.GetClipboardOwner.return_value = owner
     api.OpenClipboard.side_effect = lambda _: clock[0] >= busy
     api.MapVirtualKeyW.side_effect = lambda vk, _: {17: 29, 67: 46}[vk]
@@ -379,8 +386,8 @@ def _copy_trial(delay=0, owner=1, busy=0, held=True, lose_focus=False, sent=None
          patch.object(game, "pid", lambda x: x or 0), \
          patch.object(game, "foreground", lambda: None if lose_focus and clock[0] else 1), \
          patch.object(game.time, "monotonic", lambda: clock[0]/1000), \
-         patch.object(game, "_clipboard_text", return_value=CHAOS_STACK) as read:
-        game.copy_item(Box(after=after), done)
+         patch.object(game, "_clipboard_text", return_value=text) as read:
+        game.copy_item(Box(after=after), done, confirm_unowned=confirm)
     done.assert_called_once()
     api.SendInput.assert_called_once()
     return api, read, done.call_args.args
@@ -388,11 +395,51 @@ def _copy_trial(delay=0, owner=1, busy=0, held=True, lose_focus=False, sent=None
 
 def test_clipboard_sequence_and_owner():
     for opts, reason in [({"delay": 5000}, "unchanged"), ({"owner": 2}, "foreign"),
-                         ({"owner": None}, "unowned"), ({"busy": 5000}, "busy"),
+                         ({"owner": None, "confirm": True}, "unowned"), ({"busy": 5000}, "busy"),
                          ({"lose_focus": True}, "focus"), ({"sent": 0}, "blocked")]:
         _, read, result = _copy_trial(**{"delay": 40, **opts})
         read.assert_not_called()
         assert result[:2] == ("", reason)
+
+
+def test_fresh_ownerless_gear_and_currency_skip_confirmation():
+    gear = ("Item Class: Tower Shields\nRarity: Unique\nChernobog's Pillar\n"
+            "Blacksteel Tower Shield\n--------\nItem Level: 80\n--------\n+41% to Fire Resistance")
+    for text in (CHAOS_STACK, gear, "\ufeff" + gear):
+        api, read, result = _copy_trial(delay=50, owner=None, busy=110, text=text)
+        assert result == (text,)
+        read.assert_called_once()
+        api.CloseClipboard.assert_called_once()
+
+
+def test_ownerless_clipboard_rejects_nonitems_and_incomplete_headers():
+    for text in ("unrelated text", "other\n" + CHAOS_STACK, "Item Class: Ring",
+                 CHAOS_STACK.replace("Chaos Orb", ""), CHAOS_STACK.replace("--------", ""),
+                 CHAOS_STACK.replace("Currency\r\nChaos", "Invalid\r\nChaos")):
+        _, read, result = _copy_trial(delay=40, owner=None, text=text)
+        read.assert_called_once()
+        assert result == ("", "format")
+
+
+def test_changed_or_stale_ownerless_copy_is_never_read():
+    for opts in ({"delay": 5000}, {"delay": 40, "replace_at": 75},
+                 {"delay": 40, "lose_focus": True}, {"delay": 40, "busy": 1000}):
+        _, read, result = _copy_trial(owner=None, **opts)
+        read.assert_not_called()
+        assert result[0] == "" and result[1] in ("unchanged", "changed", "focus", "busy")
+
+
+def test_ownerless_read_rechecks_owner_focus_and_sequence_under_lock():
+    for source in ("owner", "focus", "sequence", "pid"):
+        api = Mock()
+        api.GetClipboardOwner.side_effect = [None, 99 if source == "owner" else None]
+        api.GetClipboardSequenceNumber.side_effect = [6, 7 if source == "sequence" else 6]
+        with patch.object(game, "u", api, create=True), \
+             patch.object(game, "foreground", side_effect=[1, None if source == "focus" else 1]), \
+             patch.object(game, "pid", side_effect=[8, 9 if source == "pid" else 8]), \
+             patch.object(game, "_clipboard_text", return_value=CHAOS_STACK):
+            assert game._read_copy(6, 1, 8, allow_unowned=True)[0] == ""
+            api.CloseClipboard.assert_called_once()
 
 
 def test_late_clipboard_and_temporary_lock_only_copy_once():
@@ -452,6 +499,33 @@ def test_bounded_unicode_clipboard_read():
         assert kernel.GlobalUnlock.call_count == 3
 
 
+def test_ownerless_unicode_read_stops_at_unrelated_prefix():
+    api, kernel = Mock(), Mock()
+    with patch.object(game, "u", api, create=True), patch.object(game, "k", kernel, create=True):
+        for text in ("other text" * 100, CHAOS_STACK):
+            data = game.ct.create_string_buffer((text + "\0").encode("utf-16-le"))
+            kernel.GlobalSize.return_value = game.ct.sizeof(data)
+            kernel.GlobalLock.return_value = game.ct.addressof(data)
+            with patch.object(game.ct, "string_at", wraps=game.ct.string_at) as read:
+                if text == CHAOS_STACK:
+                    assert game._clipboard_text(item_only=True) == CHAOS_STACK
+                else:
+                    assert game._clipboard_text(item_only=True) == ""
+                    read.assert_called_once_with(game.ct.addressof(data), 64)
+    assert kernel.GlobalUnlock.call_count == 2
+
+
+def test_price_hotkey_respects_confirmation_setting():
+    app = overlay.Overlay.__new__(overlay.Overlay)
+    app.cfg, app.root = dict(overlay.DEFAULT_CONFIG), Mock()
+    with patch.object(game, "copy_item") as copy, patch.object(game, "foreground", return_value=1):
+        for expected in (False, True):
+            app._busy = False
+            app.price_check()
+            assert copy.call_args.kwargs["confirm_unowned"] is expected
+            app.cfg["confirm_unowned_copy"] = True
+
+
 def test_confirmed_item_paste_prices_13_chaos_once():
     app = overlay.Overlay.__new__(overlay.Overlay)
     app._busy, app.show, app.ninja, app.loot = True, Mock(), Mock(), Mock()
@@ -474,7 +548,7 @@ def test_confirmed_item_paste_prices_13_chaos_once():
 
 def test_failed_copy_explains_problem_without_displaying_clipboard_text():
     app = Box(_busy=True, show=Mock(), ninja=Mock(), loot=Mock())
-    for reason in ("foreign", "busy", "blocked", "unchanged", "text", ""):
+    for reason in ("foreign", "busy", "blocked", "unchanged", "text", "format", ""):
         overlay.Overlay._finish_copy(app, "unrelated clipboard content", reason)
         assert "unrelated" not in str(app.show.call_args) and not app._busy
     app.loot.add.assert_not_called()

@@ -1,15 +1,17 @@
-"""User-initiated price and public icon synchronization. No game input."""
+"""Startup and manual price and public icon synchronization. No game input."""
 import argparse
 import sys
 import urllib.error
 from urllib.parse import urlencode
 import market
+from app_version import TITLE
 from item_icons import source_icons
 from price_sources import EXCHANGE_CATEGORIES, UNIQUE_CATEGORIES
 from stash_scan import ensure_icons, StashScanUnavailable
 
 
 def main(prices_only=False, icons_from=None):
+    print(TITLE, flush=True)
     market.CACHE.mkdir(exist_ok=True, parents=True)
     selected = market.league()
     count = 0

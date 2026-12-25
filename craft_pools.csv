@@ -1,0 +1,623 @@
+Gloves_str_dex|S|Strength|#tostrength|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Gloves_str_dex|S|Dexterity|#todexterity|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33 81:34-36
+Gloves_str_dex|S|FireResistance|#%tofireresistance|normal|1:6-10 12:11-15 24:16-20 36:21-25 48:26-30 60:31-35 71:36-40 82:41-45
+Gloves_str_dex|S|ColdResistance|#%tocoldresistance|normal|1:6-10 14:11-15 26:16-20 38:21-25 50:26-30 60:31-35 71:36-40 82:41-45
+Gloves_str_dex|S|LightningResistance|#%tolightningresistance|normal|1:6-10 13:11-15 25:16-20 37:21-25 49:26-30 60:31-35 71:36-40 82:41-45
+Gloves_str_dex|S|ChaosResistance|#%tochaosresistance|normal|16:4-7 30:8-11 44:12-15 56:16-19 68:20-23 81:24-27
+Gloves_str_dex|P|IncreasedLife|#tomaximumlife|normal|1:10-19 6:20-29 16:30-39 24:40-59 33:60-79 38:80-99 46:100-119 54:120-139 60:140-159
+Gloves_str_dex|P|IncreasedMana|#tomaximummana|normal|1:10-14 6:15-24 16:25-34 25:35-54 33:55-64 38:65-79 46:80-89 54:90-104 60:105-124
+Gloves_str_dex|P|BaseLocalDefences|#toarmour/#toevasionrating|normal|1:9-16/6-10 16:17-46/11-41 33:47-71/42-64 46:72-85/65-78
+Gloves_str_dex|P|DefencesPercent|#%increasedarmourandevasion|normal|2:15-26 16:27-42 33:43-55 46:56-67 54:68-79 60:80-91 65:92-100
+Gloves_str_dex|P|BaseLocalDefencesAndLife|#%increasedarmourandevasion/#tomaximumlife|normal|8:6-13/7-10 16:14-20/11-19 33:21-26/20-25 46:27-32/26-32 60:33-38/33-41 78:39-42/42-49
+Gloves_str_dex|S|LocalAttributeRequirements|#%reducedattributerequirements|normal|24:15-15 32:20-20 40:25-25 52:30-30 60:35-35
+Gloves_str_dex|P|PhysicalDamage|adds#to#physicaldamagetoattacks|normal|1:1-2,3-3 8:2-3,4-6 16:2-4,5-8 33:4-6,8-11 46:5-7,9-13 54:6-10,12-17 60:7-11,14-20 65:10-15,18-26 75:12-19,22-32
+Gloves_str_dex|P|FireDamage|adds#to#firedamagetoattacks|normal|1:1-2,3-3 8:3-5,6-9 16:6-8,10-13 33:9-11,14-17 46:12-13,18-20 54:11-16,21-26 60:13-19,27-32 65:20-24,33-36 75:25-29,37-45
+Gloves_str_dex|P|ColdDamage|adds#to#colddamagetoattacks|normal|1:1-1,2-3 8:3-4,5-8 16:5-6,9-11 33:7-8,12-14 46:9-10,15-17 54:11-13,18-21 60:14-15,22-24 65:16-20,25-31 75:21-24,32-37
+Gloves_str_dex|P|LightningDamage|adds#to#lightningdamagetoattacks|normal|1:1-1,4-6 8:1-1,10-15 16:1-1,16-22 33:1-1,23-27 46:1-1,28-32 54:1-2,33-40 60:1-2,41-47 65:1-3,48-59 75:1-4,60-71
+Gloves_str_dex|S|IncreaseSocketedGemLevel|#tolevelofallmeleeskills|normal|5:1-1 41:2-2
+Gloves_str_dex|S|LifeLeech|leech#%ofphysicalattackdamageaslife|normal|21:6-6.9 38:7-7.9 54:8-8.9 65:9-9.9
+Gloves_str_dex|S|ManaLeech|leech#%ofphysicalattackdamageasmana|normal|21:5-5.9 38:6-6.9 54:7-7.9 65:8-8.9
+Gloves_str_dex|S|LifeGainedFromEnemyDeath|gain#lifeperenemykilled|normal|1:4-6 11:7-9 22:10-18 33:19-28 44:29-40 55:41-53 66:54-68 77:69-84
+Gloves_str_dex|S|ManaGainedFromEnemyDeath|gain#manaperenemykilled|normal|1:2-3 12:4-5 23:6-9 34:10-14 45:15-20 56:21-27 67:28-35 78:36-45
+Gloves_str_dex|S|LifeGainPerTarget|gain#lifeperenemyhitwithattacks|normal|8:2-2 20:3-3 30:4-4 40:5-5
+Gloves_str_dex|S|IncreasedAttackSpeed|#%increasedattackspeed|normal|1:5-7 22:8-10 37:11-13 60:14-16
+Gloves_str_dex|P|IncreasedAccuracy|#toaccuracyrating|normal|1:11-32 11:33-60 18:61-84 26:85-123 36:124-167 48:168-236 58:237-346 67:347-450 76:451-550
+Gloves_str_dex|S|CriticalStrikeChanceIncrease|#%increasedcriticalhitchance|normal|5:10-14 20:15-19 30:20-24 44:25-29 58:30-34
+Gloves_str_dex|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|normal|3:6-10 24:11-14 40:15-18
+Gloves_str_dex|S|ArmourAppliesToElementalDamage|#%ofarmouralsoappliestoelementaldamage|normal|1:14-19 16:20-25 36:26-31 48:32-37 66:38-43
+Gloves_str_dex|S|EvasionAppliesToDeflection|gaindeflectionratingequalto#%ofevasionrating|normal|1:8-11 16:12-14 36:15-17 48:18-20 66:21-23
+Gloves_str_dex|P|IncreasedLife|#tomaximumlife|Lesser Essence of the Body|16:30-39
+Gloves_str_dex|P|IncreasedMana|#tomaximummana|Lesser Essence of the Mind|16:25-34
+Gloves_str_dex|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Lesser Essence of Enhancement|16:27-42
+Gloves_str_dex|S|ChaosResistance|#%tochaosresistance|Lesser Essence of Ruin|16:4-7
+Gloves_str_dex|S|Strength|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Gloves_str_dex|S|Dexterity|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Gloves_str_dex|S|Intelligence|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Gloves_str_dex|P|IncreasedLife|#tomaximumlife|Essence of the Body|38:80-99
+Gloves_str_dex|P|IncreasedMana|#tomaximummana|Essence of the Mind|38:65-79
+Gloves_str_dex|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Essence of Enhancement|46:56-67
+Gloves_str_dex|S|ChaosResistance|#%tochaosresistance|Essence of Ruin|30:8-11
+Gloves_str_dex|S|Strength|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Gloves_str_dex|S|Dexterity|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Gloves_str_dex|S|Intelligence|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Gloves_str_dex|P|IncreasedLife|#tomaximumlife|Greater Essence of the Body|46:100-119
+Gloves_str_dex|P|IncreasedMana|#tomaximummana|Greater Essence of the Mind|46:80-89
+Gloves_str_dex|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Greater Essence of Enhancement|54:68-79
+Gloves_str_dex|S|ChaosResistance|#%tochaosresistance|Greater Essence of Ruin|56:16-19
+Gloves_str_dex|P|IncreasedAccuracy|#toaccuracyrating|Greater Essence of Battle|58:237-346
+Gloves_str_dex|S|Strength|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Gloves_str_dex|S|Dexterity|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Gloves_str_dex|S|Intelligence|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Gloves_str_dex|S|FireResistance|#%tofireresistance|Lesser Essence of Insulation|12:11-15
+Gloves_str_dex|S|FireResistance|#%tofireresistance|Essence of Insulation|36:21-25
+Gloves_str_dex|S|FireResistance|#%tofireresistance|Greater Essence of Insulation|60:31-35
+Gloves_str_dex|S|ColdResistance|#%tocoldresistance|Lesser Essence of Thawing|14:11-15
+Gloves_str_dex|S|ColdResistance|#%tocoldresistance|Essence of Thawing|38:21-25
+Gloves_str_dex|S|ColdResistance|#%tocoldresistance|Greater Essence of Thawing|60:31-35
+Gloves_str_dex|S|LightningResistance|#%tolightningresistance|Lesser Essence of Grounding|13:11-15
+Gloves_str_dex|S|LightningResistance|#%tolightningresistance|Essence of Grounding|37:21-25
+Gloves_str_dex|S|LightningResistance|#%tolightningresistance|Greater Essence of Grounding|60:31-35
+Gloves_str_dex|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Lesser Essence of Opulence|3:6-10
+Gloves_str_dex|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Essence of Opulence|24:11-14
+Gloves_str_dex|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Greater Essence of Opulence|40:15-18
+Gloves_str_dex|S|CriticalStrikeMultiplier|#%increasedcriticaldamagebonus|Essence of Hysteria|45:25-29
+Gloves_str_dex|S|SoulCore|#%increasedeffectofsocketedaugmentitems|Essence of Horror|1:60-60
+Gloves_str_dex|P|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Gloves_str_dex|S|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Gloves_str_dex|S|LightningDamageTakenRecoupedAsLife|#%oflightningdamagetakenrecoupedaslife|Perfect Essence of Grounding|72:26-30
+Gloves_str_dex|S|EssenceGoldDropped|#%increasedquantityofgolddroppedbyslainenemies|Perfect Essence of Opulence|72:10-15
+Gloves_str_dex|S|IncreasedAttackSpeed|#%increasedattackspeedwhilemissingrunicward|Adaptive Alloy|25:10-15
+Gloves_str_dex|S|RemnantPickupRadius|remnantscanbecollectedfrom#%furtheraway|Expansive Alloy|25:35-50
+Gloves_str_dex|S|IncreasedCastSpeed|#%increasedcastspeed|Swift Alloy|45:9-12
+Gloves_str_dex|S|DamagingAilmentDuration|#%increaseddurationofdamagingailmentsonenemies|Cyclonic Alloy|45:20-25
+Gloves_str_dex|P|ElementalPenetration|damagepenetrates#%elementalresistances|Prismatic Alloy|45:9-15
+Gloves_str_dex|S|IncreasedAttackAreaOfEffect|#%increasedareaofeffectforattacks|Mystic Alloy|45:10-15
+Gloves_str_dex|P|LocalRunicWardPercent|#%increasedrunicward|Sovereign Alloy|25:24-30
+Gloves_str_dex|S|Immobilise|#%increasedimmobilisationbuildup|desecrated:of Amanamu|65:10-20
+Gloves_str_dex|S|CurseAreaOfEffect|#%increasedareaofeffectofcurses|desecrated:of Amanamu|65:12-20
+Gloves_str_dex|S|FireAndChaosDamageResistance|#%tofireandchaosresistances|desecrated:of Amanamu|65:13-17
+Gloves_str_dex|S|Strength|#tostrengthandintelligence|desecrated:of Amanamu|65:9-15
+Gloves_str_dex|S|ColdAndChaosDamageResistance|#%tocoldandchaosresistances|desecrated:of Kurgal|65:13-17
+Gloves_str_dex|S|ManaCostEfficiency|#%increasedmanacostefficiency|desecrated:of Kurgal|65:6-10
+Gloves_str_dex|S|Dexterity|#todexterityandintelligence|desecrated:of Kurgal|65:9-15
+Gloves_str_dex|S|LightningAndChaosDamageResistance|#%tolightningandchaosresistances|desecrated:of Ulaman|65:13-17
+Gloves_str_dex|S|AilmentEffect|#%increasedmagnitudeofailmentsyouinflict|desecrated:of Ulaman|65:10-20
+Gloves_str_dex|S|Strength|#tostrengthanddexterity|desecrated:of Ulaman|65:9-15
+Gloves_str_dex|S|PinBuildup|pinnedyouinflictonrareoruniquetargetscanbeconsumed#timesbeforebeingremoved|bloodmark|65:1-1
+Gloves_str_dex|S|CullingStrikeOnCriticalHit|criticalstrikeshavecullingstrike|bloodmark|65:
+Gloves_str_dex|S|ApplyHauntedOnBlind|inflicthauntedfor#secondsonblindinganenemy|bloodmark|65:6-6
+Gloves_str_dex|S|BlindEffect|#%increasedblindeffect|bloodmark|65:40-50
+Gloves_str|S|Strength|#tostrength|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Gloves_str|S|Dexterity|#todexterity|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33 81:34-36
+Gloves_str|S|FireResistance|#%tofireresistance|normal|1:6-10 12:11-15 24:16-20 36:21-25 48:26-30 60:31-35 71:36-40 82:41-45
+Gloves_str|S|ColdResistance|#%tocoldresistance|normal|1:6-10 14:11-15 26:16-20 38:21-25 50:26-30 60:31-35 71:36-40 82:41-45
+Gloves_str|S|LightningResistance|#%tolightningresistance|normal|1:6-10 13:11-15 25:16-20 37:21-25 49:26-30 60:31-35 71:36-40 82:41-45
+Gloves_str|S|ChaosResistance|#%tochaosresistance|normal|16:4-7 30:8-11 44:12-15 56:16-19 68:20-23 81:24-27
+Gloves_str|P|IncreasedLife|#tomaximumlife|normal|1:10-19 6:20-29 16:30-39 24:40-59 33:60-79 38:80-99 46:100-119 54:120-139 60:140-159
+Gloves_str|P|IncreasedMana|#tomaximummana|normal|1:10-14 6:15-24 16:25-34 25:35-54 33:55-64 38:65-79 46:80-89 54:90-104 60:105-124
+Gloves_str|P|BaseLocalDefences|#toarmour|normal|1:16-27 8:28-56 16:57-77 25:78-98 33:99-127 46:128-159 54:160-190
+Gloves_str|P|DefencesPercent|#%increasedarmour|normal|2:15-26 16:27-42 35:43-55 46:56-67 54:68-79 60:80-91 65:92-100
+Gloves_str|P|BaseLocalDefencesAndLife|#%increasedarmour/#tomaximumlife|normal|8:6-13/7-10 16:14-20/11-19 33:21-26/20-25 46:27-32/26-32 60:33-38/33-41 78:39-42/42-49
+Gloves_str|S|LocalAttributeRequirements|#%reducedattributerequirements|normal|24:15-15 32:20-20 40:25-25 52:30-30 60:35-35
+Gloves_str|P|PhysicalDamage|adds#to#physicaldamagetoattacks|normal|1:1-2,3-3 8:2-3,4-6 16:2-4,5-8 33:4-6,8-11 46:5-7,9-13 54:6-10,12-17 60:7-11,14-20 65:10-15,18-26 75:12-19,22-32
+Gloves_str|P|FireDamage|adds#to#firedamagetoattacks|normal|1:1-2,3-3 8:3-5,6-9 16:6-8,10-13 33:9-11,14-17 46:12-13,18-20 54:11-16,21-26 60:13-19,27-32 65:20-24,33-36 75:25-29,37-45
+Gloves_str|P|ColdDamage|adds#to#colddamagetoattacks|normal|1:1-1,2-3 8:3-4,5-8 16:5-6,9-11 33:7-8,12-14 46:9-10,15-17 54:11-13,18-21 60:14-15,22-24 65:16-20,25-31 75:21-24,32-37
+Gloves_str|P|LightningDamage|adds#to#lightningdamagetoattacks|normal|1:1-1,4-6 8:1-1,10-15 16:1-1,16-22 33:1-1,23-27 46:1-1,28-32 54:1-2,33-40 60:1-2,41-47 65:1-3,48-59 75:1-4,60-71
+Gloves_str|S|IncreaseSocketedGemLevel|#tolevelofallmeleeskills|normal|5:1-1 41:2-2
+Gloves_str|S|LifeLeech|leech#%ofphysicalattackdamageaslife|normal|21:6-6.9 38:7-7.9 54:8-8.9 65:9-9.9
+Gloves_str|S|ManaLeech|leech#%ofphysicalattackdamageasmana|normal|21:5-5.9 38:6-6.9 54:7-7.9 65:8-8.9
+Gloves_str|S|LifeGainedFromEnemyDeath|gain#lifeperenemykilled|normal|1:4-6 11:7-9 22:10-18 33:19-28 44:29-40 55:41-53 66:54-68 77:69-84
+Gloves_str|S|ManaGainedFromEnemyDeath|gain#manaperenemykilled|normal|1:2-3 12:4-5 23:6-9 34:10-14 45:15-20 56:21-27 67:28-35 78:36-45
+Gloves_str|S|LifeGainPerTarget|gain#lifeperenemyhitwithattacks|normal|8:2-2 20:3-3 30:4-4 40:5-5
+Gloves_str|S|IncreasedAttackSpeed|#%increasedattackspeed|normal|1:5-7 22:8-10 37:11-13 60:14-16
+Gloves_str|P|IncreasedAccuracy|#toaccuracyrating|normal|1:11-32 11:33-60 18:61-84 26:85-123 36:124-167 48:168-236 58:237-346 67:347-450 76:451-550
+Gloves_str|S|CriticalStrikeChanceIncrease|#%increasedcriticalhitchance|normal|5:10-14 20:15-19 30:20-24 44:25-29 58:30-34
+Gloves_str|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|normal|3:6-10 24:11-14 40:15-18
+Gloves_str|S|ArmourAppliesToElementalDamage|#%ofarmouralsoappliestoelementaldamage|normal|1:14-19 16:20-25 36:26-31 48:32-37 66:38-43
+Gloves_str|P|IncreasedLife|#tomaximumlife|Lesser Essence of the Body|16:30-39
+Gloves_str|P|IncreasedMana|#tomaximummana|Lesser Essence of the Mind|16:25-34
+Gloves_str|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Lesser Essence of Enhancement|16:27-42
+Gloves_str|S|ChaosResistance|#%tochaosresistance|Lesser Essence of Ruin|16:4-7
+Gloves_str|S|Strength|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Gloves_str|S|Dexterity|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Gloves_str|S|Intelligence|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Gloves_str|P|IncreasedLife|#tomaximumlife|Essence of the Body|38:80-99
+Gloves_str|P|IncreasedMana|#tomaximummana|Essence of the Mind|38:65-79
+Gloves_str|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Essence of Enhancement|46:56-67
+Gloves_str|S|ChaosResistance|#%tochaosresistance|Essence of Ruin|30:8-11
+Gloves_str|S|Strength|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Gloves_str|S|Dexterity|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Gloves_str|S|Intelligence|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Gloves_str|P|IncreasedLife|#tomaximumlife|Greater Essence of the Body|46:100-119
+Gloves_str|P|IncreasedMana|#tomaximummana|Greater Essence of the Mind|46:80-89
+Gloves_str|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Greater Essence of Enhancement|54:68-79
+Gloves_str|S|ChaosResistance|#%tochaosresistance|Greater Essence of Ruin|56:16-19
+Gloves_str|P|IncreasedAccuracy|#toaccuracyrating|Greater Essence of Battle|58:237-346
+Gloves_str|S|Strength|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Gloves_str|S|Dexterity|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Gloves_str|S|Intelligence|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Gloves_str|S|FireResistance|#%tofireresistance|Lesser Essence of Insulation|12:11-15
+Gloves_str|S|FireResistance|#%tofireresistance|Essence of Insulation|36:21-25
+Gloves_str|S|FireResistance|#%tofireresistance|Greater Essence of Insulation|60:31-35
+Gloves_str|S|ColdResistance|#%tocoldresistance|Lesser Essence of Thawing|14:11-15
+Gloves_str|S|ColdResistance|#%tocoldresistance|Essence of Thawing|38:21-25
+Gloves_str|S|ColdResistance|#%tocoldresistance|Greater Essence of Thawing|60:31-35
+Gloves_str|S|LightningResistance|#%tolightningresistance|Lesser Essence of Grounding|13:11-15
+Gloves_str|S|LightningResistance|#%tolightningresistance|Essence of Grounding|37:21-25
+Gloves_str|S|LightningResistance|#%tolightningresistance|Greater Essence of Grounding|60:31-35
+Gloves_str|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Lesser Essence of Opulence|3:6-10
+Gloves_str|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Essence of Opulence|24:11-14
+Gloves_str|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Greater Essence of Opulence|40:15-18
+Gloves_str|S|CriticalStrikeMultiplier|#%increasedcriticaldamagebonus|Essence of Hysteria|45:25-29
+Gloves_str|S|SoulCore|#%increasedeffectofsocketedaugmentitems|Essence of Horror|1:60-60
+Gloves_str|P|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Gloves_str|S|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Gloves_str|S|LightningDamageTakenRecoupedAsLife|#%oflightningdamagetakenrecoupedaslife|Perfect Essence of Grounding|72:26-30
+Gloves_str|S|EssenceGoldDropped|#%increasedquantityofgolddroppedbyslainenemies|Perfect Essence of Opulence|72:10-15
+Gloves_str|S|IncreasedAttackSpeed|#%increasedattackspeedwhilemissingrunicward|Adaptive Alloy|25:10-15
+Gloves_str|S|RemnantPickupRadius|remnantscanbecollectedfrom#%furtheraway|Expansive Alloy|25:35-50
+Gloves_str|S|IncreasedCastSpeed|#%increasedcastspeed|Swift Alloy|45:9-12
+Gloves_str|S|DamagingAilmentDuration|#%increaseddurationofdamagingailmentsonenemies|Cyclonic Alloy|45:20-25
+Gloves_str|P|ElementalPenetration|damagepenetrates#%elementalresistances|Prismatic Alloy|45:9-15
+Gloves_str|S|IncreasedAttackAreaOfEffect|#%increasedareaofeffectforattacks|Mystic Alloy|45:10-15
+Gloves_str|P|LocalRunicWardPercent|#%increasedrunicward|Sovereign Alloy|25:24-30
+Gloves_str|S|FireAndChaosDamageResistance|#%tofireandchaosresistances|desecrated:of Amanamu|65:13-17
+Gloves_str|S|Strength|#tostrengthandintelligence|desecrated:of Amanamu|65:9-15
+Gloves_str|S|ColdAndChaosDamageResistance|#%tocoldandchaosresistances|desecrated:of Kurgal|65:13-17
+Gloves_str|S|ManaCostEfficiency|#%increasedmanacostefficiency|desecrated:of Kurgal|65:6-10
+Gloves_str|S|Dexterity|#todexterityandintelligence|desecrated:of Kurgal|65:9-15
+Gloves_str|S|LightningAndChaosDamageResistance|#%tolightningandchaosresistances|desecrated:of Ulaman|65:13-17
+Gloves_str|S|AilmentEffect|#%increasedmagnitudeofailmentsyouinflict|desecrated:of Ulaman|65:10-20
+Gloves_str|S|Strength|#tostrengthanddexterity|desecrated:of Ulaman|65:9-15
+Gloves_str|S|PinBuildup|pinnedyouinflictonrareoruniquetargetscanbeconsumed#timesbeforebeingremoved|bloodmark|65:1-1
+Gloves_str|S|CullingStrikeOnCriticalHit|criticalstrikeshavecullingstrike|bloodmark|65:
+Gloves_str|S|ApplyHauntedOnBlind|inflicthauntedfor#secondsonblindinganenemy|bloodmark|65:6-6
+Gloves_str|S|BlindEffect|#%increasedblindeffect|bloodmark|65:40-50
+Boots_str|S|Strength|#tostrength|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Boots_str|S|FireResistance|#%tofireresistance|normal|1:6-10 12:11-15 24:16-20 36:21-25 48:26-30 60:31-35 71:36-40 82:41-45
+Boots_str|S|ColdResistance|#%tocoldresistance|normal|1:6-10 14:11-15 26:16-20 38:21-25 50:26-30 60:31-35 71:36-40 82:41-45
+Boots_str|S|LightningResistance|#%tolightningresistance|normal|1:6-10 13:11-15 25:16-20 37:21-25 49:26-30 60:31-35 71:36-40 82:41-45
+Boots_str|S|ChaosResistance|#%tochaosresistance|normal|16:4-7 30:8-11 44:12-15 56:16-19 68:20-23 81:24-27
+Boots_str|P|IncreasedLife|#tomaximumlife|normal|1:10-19 6:20-29 16:30-39 24:40-59 33:60-79 38:80-99 46:100-119 54:120-139 60:140-159
+Boots_str|P|IncreasedMana|#tomaximummana|normal|1:10-14 6:15-24 16:25-34 25:35-54 33:55-64 38:65-79 46:80-89 54:90-104 60:105-124
+Boots_str|P|BaseLocalDefences|#toarmour|normal|1:16-27 8:28-56 16:57-77 25:78-98 33:99-127 46:128-159 54:160-190
+Boots_str|P|DefencesPercent|#%increasedarmour|normal|2:15-26 16:27-42 35:43-55 46:56-67 54:68-79 60:80-91 65:92-100
+Boots_str|P|DefencesPercentAndStunThreshold|#%increasedarmour/#tostunthreshold|normal|10:6-13/8-13 19:14-20/14-24 38:21-26/25-40 48:27-32/41-63 63:33-38/64-94 74:39-42/95-136
+Boots_str|S|LocalAttributeRequirements|#%reducedattributerequirements|normal|24:15-15 32:20-20 40:25-25 52:30-30 60:35-35
+Boots_str|S|StunThreshold|#tostunthreshold|normal|1:6-11 8:12-29 15:30-49 22:50-72 29:73-97 36:98-124 45:125-163 54:164-206 63:207-253 72:254-304 80:305-352
+Boots_str|P|MovementVelocity|#%increasedmovementspeed|normal|1:10-10 16:15-15 33:20-20 46:25-25 65:30-30 82:35-35
+Boots_str|S|LifeRegeneration|#liferegenerationpersecond|normal|1:1-2 5:2.1-3 11:3.1-4 17:4.1-6 26:6.1-9 35:9.1-13 47:13.1-18 58:18.1-23
+Boots_str|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|normal|3:6-10 24:11-14 40:15-18
+Boots_str|S|ReducedAilmentDuration|#%reducedshockdurationonyou|normal|20:36-40 36:41-45 49:46-50 63:51-55 75:56-60
+Boots_str|S|ReducedAilmentDuration|#%reducedchilldurationonyou|normal|20:36-40 36:41-45 49:46-50 63:51-55 75:56-60
+Boots_str|S|ReducedAilmentDuration|#%reducedfreezedurationonyou|normal|20:36-40 36:41-45 49:46-50 63:51-55 75:56-60
+Boots_str|S|ArmourAppliesToElementalDamage|#%ofarmouralsoappliestoelementaldamage|normal|1:14-19 16:20-25 36:26-31 48:32-37 66:38-43
+Boots_str|P|IncreasedLife|#tomaximumlife|Lesser Essence of the Body|16:30-39
+Boots_str|P|IncreasedMana|#tomaximummana|Lesser Essence of the Mind|16:25-34
+Boots_str|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Lesser Essence of Enhancement|16:27-42
+Boots_str|S|ChaosResistance|#%tochaosresistance|Lesser Essence of Ruin|16:4-7
+Boots_str|S|Strength|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Boots_str|S|Dexterity|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Boots_str|S|Intelligence|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Boots_str|P|IncreasedLife|#tomaximumlife|Essence of the Body|38:80-99
+Boots_str|P|IncreasedMana|#tomaximummana|Essence of the Mind|38:65-79
+Boots_str|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Essence of Enhancement|46:56-67
+Boots_str|S|ChaosResistance|#%tochaosresistance|Essence of Ruin|30:8-11
+Boots_str|S|Strength|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Boots_str|S|Dexterity|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Boots_str|S|Intelligence|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Boots_str|P|IncreasedLife|#tomaximumlife|Greater Essence of the Body|46:100-119
+Boots_str|P|IncreasedMana|#tomaximummana|Greater Essence of the Mind|46:80-89
+Boots_str|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Greater Essence of Enhancement|54:68-79
+Boots_str|S|ChaosResistance|#%tochaosresistance|Greater Essence of Ruin|56:16-19
+Boots_str|S|Strength|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Boots_str|S|Dexterity|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Boots_str|S|Intelligence|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Boots_str|S|FireResistance|#%tofireresistance|Lesser Essence of Insulation|12:11-15
+Boots_str|S|FireResistance|#%tofireresistance|Essence of Insulation|36:21-25
+Boots_str|S|FireResistance|#%tofireresistance|Greater Essence of Insulation|60:31-35
+Boots_str|S|ColdResistance|#%tocoldresistance|Lesser Essence of Thawing|14:11-15
+Boots_str|S|ColdResistance|#%tocoldresistance|Essence of Thawing|38:21-25
+Boots_str|S|ColdResistance|#%tocoldresistance|Greater Essence of Thawing|60:31-35
+Boots_str|S|LightningResistance|#%tolightningresistance|Lesser Essence of Grounding|13:11-15
+Boots_str|S|LightningResistance|#%tolightningresistance|Essence of Grounding|37:21-25
+Boots_str|S|LightningResistance|#%tolightningresistance|Greater Essence of Grounding|60:31-35
+Boots_str|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Lesser Essence of Opulence|3:6-10
+Boots_str|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Essence of Opulence|24:11-14
+Boots_str|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Greater Essence of Opulence|40:15-18
+Boots_str|P|MovementVelocity|#%increasedmovementspeed|Essence of Hysteria|65:30-30
+Boots_str|S|SoulCore|#%increasedeffectofsocketedaugmentitems|Essence of Horror|1:60-60
+Boots_str|P|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Boots_str|S|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Boots_str|S|TemporaryMinionLimit|temporaryminionskillshave#tolimitofminionssummoned|Expansive Alloy|25:1-2
+Boots_str|S|SkillEffectDuration|#%increasedskilleffectduration|Cyclonic Alloy|45:15-19
+Boots_str|S|BaseSpirit|#tospirit|Mystic Alloy|45:10-15
+Boots_str|P|LocalRunicWardPercent|#%increasedrunicward|Sovereign Alloy|25:24-30
+Boots_str|S|FireAndChaosDamageResistance|#%tofireandchaosresistances|desecrated:of Amanamu|65:13-17
+Boots_str|S|ReducedSelfIgniteDuration|#%reducedignitedurationonyou|desecrated:of Amanamu|65:20-30
+Boots_str|S|SlowPotency|#%reducedslowingpotencyofdebuffsonyou|desecrated:of Amanamu|65:20-12
+Boots_str|S|DodgeRoll|#metrestododgerolldistance|desecrated:of Amanamu|65:0.1-0.2
+Boots_str|S|Strength|#tostrengthandintelligence|desecrated:of Amanamu|65:9-15
+Boots_str|S|ColdAndChaosDamageResistance|#%tocoldandchaosresistances|desecrated:of Kurgal|65:13-17
+Boots_str|S|Dexterity|#todexterityandintelligence|desecrated:of Kurgal|65:9-15
+Boots_str|S|ManaCostEfficiency|#%increasedmanacostefficiencyifyouhavedodgerolledrecently|desecrated:of Kurgal|65:8-12
+Boots_str|S|ReducedAilmentDuration|#%reduceddurationofbleedingonyou|desecrated:of Kurgal|65:30-20
+Boots_str|S|ManaRegeneration|#%increasedmanaregenerationratewhilestationary|desecrated:of Kurgal|65:40-50
+Boots_str|S|LightningAndChaosDamageResistance|#%tolightningandchaosresistances|desecrated:of Ulaman|65:13-17
+Boots_str|S|LifeRegenerationPlusPercentWhileMoving|#%increasedliferegenerationratewhilemoving|desecrated:of Ulaman|65:40-50
+Boots_str|S|CorruptedBlood|corruptedbloodcannotbeinflictedonyou|desecrated:of Ulaman|65:
+Boots_str|S|ReducedAilmentDuration|#%reducedpoisondurationonyou|desecrated:of Ulaman|65:30-20
+Boots_str|S|Strength|#tostrengthanddexterity|desecrated:of Ulaman|65:9-15
+Boots_str|S|GrantedSkill|grantsskilldecompose|bloodmark|65:
+Boots_str|S|ImmuneToChill|immunetochill|bloodmark|65:
+Boots_str|S|CannotBeFrozen|cannotbefrozen|bloodmark|65:
+Body_Armours_str|S|Strength|#tostrength|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Body_Armours_str|S|FireResistance|#%tofireresistance|normal|1:6-10 12:11-15 24:16-20 36:21-25 48:26-30 60:31-35 71:36-40 82:41-45
+Body_Armours_str|S|ColdResistance|#%tocoldresistance|normal|1:6-10 14:11-15 26:16-20 38:21-25 50:26-30 60:31-35 71:36-40 82:41-45
+Body_Armours_str|S|LightningResistance|#%tolightningresistance|normal|1:6-10 13:11-15 25:16-20 37:21-25 49:26-30 60:31-35 71:36-40 82:41-45
+Body_Armours_str|S|ChaosResistance|#%tochaosresistance|normal|16:4-7 30:8-11 44:12-15 56:16-19 68:20-23 81:24-27
+Body_Armours_str|P|IncreasedLife|#tomaximumlife|normal|1:10-19 6:20-29 16:30-39 24:40-59 33:60-79 38:80-99 46:100-119 54:120-139 60:140-159 65:160-179 70:180-199 75:200-224 80:225-250
+Body_Armours_str|P|BaseLocalDefences|#toarmour|normal|1:16-27 8:28-56 16:57-77 25:78-98 33:99-127 46:128-159 54:160-190 60:191-221 65:222-248 75:249-277 79:278-310
+Body_Armours_str|P|DefencesPercent|#%increasedarmour|normal|2:15-26 16:27-42 35:43-55 46:56-67 54:68-79 60:80-91 65:92-100 75:101-110
+Body_Armours_str|P|BaseLocalDefencesAndLife|#%increasedarmour/#tomaximumlife|normal|8:6-13/7-10 16:14-20/11-19 33:21-26/20-25 46:27-32/26-32 60:33-38/33-41 78:39-42/42-49
+Body_Armours_str|P|BaseLocalDefencesAndDefencePercent|#toarmour/#%increasedarmour|normal|8:5-9/6-13 16:10-29/14-20 33:30-41/21-26 46:42-57/27-32 60:58-75/33-38 78:76-95/39-42
+Body_Armours_str|S|LocalAttributeRequirements|#%reducedattributerequirements|normal|24:15-15 32:20-20 40:25-25 52:30-30 60:35-35
+Body_Armours_str|S|StunThreshold|#tostunthreshold|normal|1:6-11 8:12-29 15:30-49 22:50-72 29:73-97 36:98-124 45:125-163 54:164-206 63:207-253 72:254-304
+Body_Armours_str|P|Thorns|#to#physicalthornsdamage|normal|1:1-2,3-4 10:5-7,7-10 19:11-16,17-23 38:24-35,36-53 48:40-60,61-92 63:64-97,98-145 74:101-151,152-220
+Body_Armours_str|S|LifeRegeneration|#liferegenerationpersecond|normal|1:1-2 5:2.1-3 11:3.1-4 17:4.1-6 26:6.1-9 35:9.1-13 47:13.1-18 58:18.1-23 68:23.1-29 75:29.1-33 81:33.1-36
+Body_Armours_str|P|BaseSpirit|#tospirit|normal|16:30-33 25:34-37 33:38-42 46:43-46 54:47-50 60:51-53 65:54-56 78:57-61
+Body_Armours_str|S|ReducedAilmentDuration|#%reduceddurationofbleedingonyou|normal|21:40-36 37:45-41 50:50-46 64:55-51 76:60-56
+Body_Armours_str|S|ReducedAilmentDuration|#%reducedpoisondurationonyou|normal|21:40-36 37:45-41 50:50-46 64:55-51 76:60-56
+Body_Armours_str|S|ReducedAilmentDuration|#%reducedignitedurationonyou|normal|21:36-40 37:41-45 50:46-50 64:51-55 76:56-60
+Body_Armours_str|S|ArmourAppliesToElementalDamage|#%ofarmouralsoappliestoelementaldamage|normal|1:14-19 16:20-25 36:26-31 48:32-37 66:38-43 81:44-50
+Body_Armours_str|P|IncreasedLife|#tomaximumlife|Lesser Essence of the Body|16:30-39
+Body_Armours_str|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Lesser Essence of Enhancement|16:27-42
+Body_Armours_str|S|ChaosResistance|#%tochaosresistance|Lesser Essence of Ruin|16:4-7
+Body_Armours_str|S|Strength|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Body_Armours_str|S|Dexterity|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Body_Armours_str|S|Intelligence|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Body_Armours_str|P|IncreasedLife|#tomaximumlife|Essence of the Body|46:100-119
+Body_Armours_str|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Essence of Enhancement|46:56-67
+Body_Armours_str|S|ChaosResistance|#%tochaosresistance|Essence of Ruin|30:8-11
+Body_Armours_str|S|Strength|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Body_Armours_str|S|Dexterity|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Body_Armours_str|S|Intelligence|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Body_Armours_str|P|IncreasedLife|#tomaximumlife|Greater Essence of the Body|54:120-139
+Body_Armours_str|P|DefencesPercent|#%increasedarmourevasionandenergyshield|Greater Essence of Enhancement|54:68-79
+Body_Armours_str|S|ChaosResistance|#%tochaosresistance|Greater Essence of Ruin|56:16-19
+Body_Armours_str|S|Strength|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Body_Armours_str|S|Dexterity|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Body_Armours_str|S|Intelligence|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Body_Armours_str|S|FireResistance|#%tofireresistance|Lesser Essence of Insulation|12:11-15
+Body_Armours_str|S|FireResistance|#%tofireresistance|Essence of Insulation|36:21-25
+Body_Armours_str|S|FireResistance|#%tofireresistance|Greater Essence of Insulation|60:31-35
+Body_Armours_str|S|ColdResistance|#%tocoldresistance|Lesser Essence of Thawing|14:11-15
+Body_Armours_str|S|ColdResistance|#%tocoldresistance|Essence of Thawing|38:21-25
+Body_Armours_str|S|ColdResistance|#%tocoldresistance|Greater Essence of Thawing|60:31-35
+Body_Armours_str|S|LightningResistance|#%tolightningresistance|Lesser Essence of Grounding|13:11-15
+Body_Armours_str|S|LightningResistance|#%tolightningresistance|Essence of Grounding|37:21-25
+Body_Armours_str|S|LightningResistance|#%tolightningresistance|Greater Essence of Grounding|60:31-35
+Body_Armours_str|P|MaximumLifeIncreasePercent|#%increasedmaximumlife|Perfect Essence of the Body|72:8-10
+Body_Armours_str|P|PhysicalDamageTakenAsChaos|#%ofphysicaldamagefromhitstakenaschaosdamage|Perfect Essence of Ruin|72:10-15
+Body_Armours_str|P|Thorns|#to#physicalthornsdamage|Essence of Hysteria|63:64-97,98-145
+Body_Armours_str|P|EssenceGrantedPassive|allocatesarandomnotablepassiveskill|Essence of Delirium|1:
+Body_Armours_str|S|ReducedCriticalStrikeDamageTaken|hitsagainstyouhave#%reducedcriticaldamagebonus|Perfect Essence of Seeking|72:40-50
+Body_Armours_str|P|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Body_Armours_str|S|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Body_Armours_str|S|PresenceRadius|#%increasedpresenceareaofeffect|Expansive Alloy|25:35-50
+Body_Armours_str|S|SlowPotency|#%reducedslowingpotencyofdebuffsonyou|Cyclonic Alloy|45:30-15
+Body_Armours_str|P|LocalRunicWardPercent|#%increasedrunicward|Sovereign Alloy|25:24-30
+Body_Armours_str|S|FireAndChaosDamageResistance|#%tofireandchaosresistances|desecrated:of Amanamu|65:13-17
+Body_Armours_str|S|SpiritReservationEfficiency|#%increasedspiritreservationefficiencyofskills|desecrated:of Amanamu|65:6-12
+Body_Armours_str|S|ReducedCurseEffect|#%reducedeffectofcursesonyou|desecrated:of Amanamu|65:35-25
+Body_Armours_str|S|Strength|#tostrengthandintelligence|desecrated:of Amanamu|65:9-15
+Body_Armours_str|S|ColdAndChaosDamageResistance|#%tocoldandchaosresistances|desecrated:of Kurgal|65:13-17
+Body_Armours_str|S|Dexterity|#todexterityandintelligence|desecrated:of Kurgal|65:9-15
+Body_Armours_str|S|PercentDamageGoesToMana|#%ofdamagetakenrecoupedasmana|desecrated:of Kurgal|65:10-20
+Body_Armours_str|S|LightningAndChaosDamageResistance|#%tolightningandchaosresistances|desecrated:of Ulaman|65:13-17
+Body_Armours_str|S|ChanceToTakeCriticalStrike|hitshave#%reducedcriticalhitchanceagainstyou|desecrated:of Ulaman|65:25-17
+Body_Armours_str|S|Strength|#tostrengthanddexterity|desecrated:of Ulaman|65:9-15
+Body_Armours_str|S|CorruptedBlood|corruptedbloodcannotbeinflictedonyou|bloodmark|65:
+Body_Armours_str|S|ArmourBreakTaken|#%reducedarmourbreaktaken|bloodmark|65:100-100
+Body_Armours_str|S|MaximumEnergyShieldAsPercentageOfLife|gain#%ofmaximumlifeasextramaximumenergyshield|bloodmark|65:5-10
+Rings|S|Strength|#tostrength|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Rings|S|Dexterity|#todexterity|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Rings|S|Intelligence|#tointelligence|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Rings|S|AllAttributes|#toallattributes|normal|1:2-4 11:5-7 22:8-10 33:11-13
+Rings|S|FireResistance|#%tofireresistance|normal|1:6-10 12:11-15 24:16-20 36:21-25 48:26-30 60:31-35 71:36-40 82:41-45
+Rings|S|ColdResistance|#%tocoldresistance|normal|1:6-10 14:11-15 26:16-20 38:21-25 50:26-30 60:31-35 71:36-40 82:41-45
+Rings|S|LightningResistance|#%tolightningresistance|normal|1:6-10 13:11-15 25:16-20 37:21-25 49:26-30 60:31-35 71:36-40 82:41-45
+Rings|S|AllResistances|#%toallelementalresistances|normal|12:3-5 26:6-8 40:9-11 54:12-14 68:15-16
+Rings|S|ChaosResistance|#%tochaosresistance|normal|16:4-7 30:8-11 44:12-15 56:16-19 68:20-23 81:24-27
+Rings|P|IncreasedLife|#tomaximumlife|normal|1:10-19 6:20-29 16:30-39 24:40-59 33:60-79 38:80-99 46:100-119 54:120-139
+Rings|P|IncreasedMana|#tomaximummana|normal|1:10-14 6:15-24 16:25-34 25:35-54 33:55-64 38:65-79 46:80-89 54:90-104 60:105-124 65:125-149 70:150-164 75:165-179
+Rings|P|IncreasedEvasionRating|#toevasionrating|normal|1:8-17 11:18-38 16:39-51 25:52-79 33:80-107 46:108-141 54:142-174 65:175-202 70:203-233
+Rings|P|PhysicalDamage|adds#to#physicaldamagetoattacks|normal|1:1-2,3-3 8:2-3,4-6 16:2-4,5-8 33:4-6,8-11 46:5-7,9-13 54:6-10,12-17 60:7-11,14-20 65:10-15,18-26 75:12-19,22-32
+Rings|P|FireDamage|adds#to#firedamagetoattacks|normal|1:1-2,3-3 8:3-5,6-9 16:6-8,10-13 33:9-11,14-17 46:12-13,18-20 54:11-16,21-26 60:13-19,27-32 65:20-24,33-36 75:25-29,37-45
+Rings|P|ColdDamage|adds#to#colddamagetoattacks|normal|1:1-1,2-3 8:3-4,5-8 16:5-6,9-11 33:7-8,12-14 46:9-10,15-17 54:11-13,18-21 60:14-15,22-24 65:16-20,25-31 75:21-24,32-37
+Rings|P|LightningDamage|adds#to#lightningdamagetoattacks|normal|1:1-1,4-6 8:1-1,10-15 16:1-1,16-22 33:1-1,23-27 46:1-1,28-32 54:1-2,33-40 60:1-2,41-47 65:1-3,48-59 75:1-4,60-71
+Rings|S|LifeRegeneration|#liferegenerationpersecond|normal|1:1-2 5:2.1-3 11:3.1-4 17:4.1-6 26:6.1-9 35:9.1-13 47:13.1-18
+Rings|S|ManaRegeneration|#%increasedmanaregenerationrate|normal|1:10-19 18:20-29 29:30-39 42:40-49 55:50-59 79:60-69
+Rings|S|LifeLeech|leech#%ofphysicalattackdamageaslife|normal|21:6-6.9 38:7-7.9
+Rings|S|ManaLeech|leech#%ofphysicalattackdamageasmana|normal|21:5-5.9 38:6-6.9
+Rings|S|LifeGainedFromEnemyDeath|gain#lifeperenemykilled|normal|1:4-6 11:7-9 22:10-18 33:19-28 44:29-40 55:41-53
+Rings|S|ManaGainedFromEnemyDeath|gain#manaperenemykilled|normal|1:2-3 12:4-5 23:6-9 34:10-14 45:15-20 56:21-27
+Rings|P|IncreasedAccuracy|#toaccuracyrating|normal|1:11-32 11:33-60 18:61-84 26:85-123 36:124-167 48:168-236 58:237-346 67:347-450
+Rings|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|normal|3:6-10 24:11-14 40:15-18
+Rings|P|ItemFoundRarityIncreasePrefix|#%increasedrarityofitemsfound|normal|10:8-11 29:12-15 47:16-19
+Rings|S|LightRadiusAndManaRegeneration|#%increasedmanaregenerationrate/#%increasedlightradius|normal|8:8-12/5-5 15:13-17/10-10 30:18-22/15-15
+Rings|P|FireDamagePercentage|#%increasedfiredamage|normal|8:12-14 16:15-18 33:19-23 46:24-28 65:29-34 75:35-40
+Rings|P|ColdDamagePercentage|#%increasedcolddamage|normal|8:12-14 16:15-18 33:19-23 46:24-28 65:29-34 75:35-40
+Rings|P|LightningDamagePercentage|#%increasedlightningdamage|normal|8:12-14 16:15-18 33:19-23 46:24-28 65:29-34 75:35-40
+Rings|P|IncreasedChaosDamage|#%increasedchaosdamage|normal|8:12-14 16:15-18 33:19-23 46:24-28 65:29-34 75:35-40
+Rings|S|IncreasedCastSpeed|#%increasedcastspeed|normal|1:9-12 18:13-14 35:15-16 51:17-18 60:19-20
+Rings|P|IncreasedLife|#tomaximumlife|Lesser Essence of the Body|6:20-29
+Rings|P|IncreasedMana|#tomaximummana|Lesser Essence of the Mind|16:25-34
+Rings|S|ChaosResistance|#%tochaosresistance|Lesser Essence of Ruin|16:4-7
+Rings|S|Strength|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Rings|S|Dexterity|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Rings|S|Intelligence|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Rings|P|IncreasedLife|#tomaximumlife|Essence of the Body|38:80-99
+Rings|P|IncreasedMana|#tomaximummana|Essence of the Mind|46:80-89
+Rings|S|ChaosResistance|#%tochaosresistance|Essence of Ruin|30:8-11
+Rings|S|Strength|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Rings|S|Dexterity|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Rings|S|Intelligence|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Rings|P|IncreasedMana|#tomaximummana|Greater Essence of the Mind|54:90-104
+Rings|S|ChaosResistance|#%tochaosresistance|Greater Essence of Ruin|56:16-19
+Rings|S|Strength|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Rings|S|Dexterity|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Rings|S|Intelligence|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Rings|S|FireResistance|#%tofireresistance|Lesser Essence of Insulation|12:11-15
+Rings|S|FireResistance|#%tofireresistance|Essence of Insulation|36:21-25
+Rings|S|FireResistance|#%tofireresistance|Greater Essence of Insulation|60:31-35
+Rings|S|ColdResistance|#%tocoldresistance|Lesser Essence of Thawing|14:11-15
+Rings|S|ColdResistance|#%tocoldresistance|Essence of Thawing|38:21-25
+Rings|S|ColdResistance|#%tocoldresistance|Greater Essence of Thawing|60:31-35
+Rings|S|LightningResistance|#%tolightningresistance|Lesser Essence of Grounding|13:11-15
+Rings|S|LightningResistance|#%tolightningresistance|Essence of Grounding|37:21-25
+Rings|S|LightningResistance|#%tolightningresistance|Greater Essence of Grounding|60:31-35
+Rings|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Lesser Essence of Opulence|3:6-10
+Rings|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Essence of Opulence|24:11-14
+Rings|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Greater Essence of Opulence|40:15-18
+Rings|P|MaximumManaIncreasePercent|#%increasedmaximummana|Perfect Essence of the Mind|72:4-6
+Rings|S|ManaRegeneration|#%increasedmanaregenerationrate|Essence of Hysteria|55:50-59
+Rings|P|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Rings|S|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Rings|P|LocalMaximumQuality|#%tomaximumquality|Essence of the Breach|72:20-20
+Rings|P|BaseRunicWard|#tomaximumrunicward|Runic Alloy|13:37-49
+Rings|S|IncreasedCastSpeed|#%increasedattackspeed|Swift Alloy|45:7-9
+Rings|P|EnchantmentHeistArmour|#%increasedexplicitresistancemodifiermagnitudes|Sovereign Alloy|65:20-30
+Rings|P|RemnantEffect|remnantsyoucreatehave#%increasedeffect|desecrated:Amanamu|65:8-15
+Rings|P|IncreasedMinionDamageIfYouHitEnemy|minionsdeal#%increaseddamageifyouvehitrecently|desecrated:Amanamu|65:15-25
+Rings|P|ElementalAilmentEffect|#%increasedmagnitudeofigniteifyouveconsumedanendurancechargerecently|desecrated:Amanamu|65:20-30
+Rings|P|ElementalAilmentEffect|#%increasedfreezebuildupifyouveconsumedanpowerchargerecently|desecrated:Kurgal|65:20-30
+Rings|P|IncreasedSpellDamageOnFullEnergyShield|#%increasedspelldamagewhileonfullenergyshield|desecrated:Kurgal|65:15-25
+Rings|S|RemnantPickupRadius|remnantscanbecollectedfrom#%furtheraway|desecrated:of Amanamu|65:20-30
+Rings|S|LifeLeech|#%increasedamountoflifeleeched|desecrated:of Amanamu|65:12-20
+Rings|S|FireAndChaosDamageResistance|#%tofireandchaosresistances|desecrated:of Amanamu|65:13-17
+Rings|S|Strength|#tostrengthandintelligence|desecrated:of Amanamu|65:9-15
+Rings|S|SkillEffectDuration|#%increasedskilleffectduration|desecrated:of Amanamu|65:8-12
+Rings|S|ColdAndChaosDamageResistance|#%tocoldandchaosresistances|desecrated:of Kurgal|65:13-17
+Rings|S|Dexterity|#todexterityandintelligence|desecrated:of Kurgal|65:9-15
+Rings|S|CooldownRecovery|#%increasedcooldownrecoveryrate|desecrated:of Kurgal|65:8-12
+Rings|S|ExposureEffect|#%increasedexposureeffect|desecrated:of Kurgal|65:10-15
+Rings|S|ManaGainedOnKillPercentage|recover#%ofmaximummanaonkill|desecrated:of Kurgal|65:2-3
+Rings|S|ManaLeechAmount|#%increasedamountofmanaleeched|desecrated:of Kurgal|65:12-20
+Rings|S|LightningAndChaosDamageResistance|#%tolightningandchaosresistances|desecrated:of Ulaman|65:13-17
+Rings|S|RecoverPercentMaxLifeOnKill|recover#%ofmaximumlifeonkill|desecrated:of Ulaman|65:2-3
+Rings|S|IncreasedSpeed|#%increasedskillspeed|desecrated:of Ulaman|65:3-6
+Rings|S|Strength|#tostrengthanddexterity|desecrated:of Ulaman|65:9-15
+Rings|P|ElementalAilmentEffect|#%increasedmagnitudeofshockifyouveconsumedafrenzychargerecently|desecrated:Ulaman|65:20-30
+Rings|P|AttackDamage|#%increasedattackdamagewhileonlowlife|desecrated:Ulaman|65:15-25
+Rings|S|IncreaseSocketedGemLevel|#tolevelofallwindskillgems|bloodmark|65:1-1
+Rings|S|EnemyElementalResistanceInStorms|enemiesinyourstormshave##%toallelementalresistances|bloodmark|65:25-25,15-15
+Rings|S|IncreasedSkillSpeed|#%increasedskillspeedwhileinstormskillsyouuseyourself|bloodmark|65:10-12
+Rings|S|ArmourBreak|break#%ofarmouronheavystunninganenemy|bloodmark|65:10-25
+Rings|S|ReducedManaReservationsCost|#%increasedreservationefficiencyofskills|bloodmark|65:5-10
+Amulets|S|Strength|#tostrength|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Amulets|S|Dexterity|#todexterity|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Amulets|S|Intelligence|#tointelligence|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Amulets|S|AllAttributes|#toallattributes|normal|1:2-4 11:5-7 22:8-10 33:11-13 44:14-16 55:17-18 66:19-20 75:21-22 82:23-24
+Amulets|S|FireResistance|#%tofireresistance|normal|1:6-10 12:11-15 24:16-20 36:21-25 48:26-30 60:31-35 71:36-40 82:41-45
+Amulets|S|ColdResistance|#%tocoldresistance|normal|1:6-10 14:11-15 26:16-20 38:21-25 50:26-30 60:31-35 71:36-40 82:41-45
+Amulets|S|LightningResistance|#%tolightningresistance|normal|1:6-10 13:11-15 25:16-20 37:21-25 49:26-30 60:31-35 71:36-40 82:41-45
+Amulets|S|AllResistances|#%toallelementalresistances|normal|12:3-5 26:6-8 40:9-11 54:12-14 68:15-16 80:17-18
+Amulets|S|ChaosResistance|#%tochaosresistance|normal|16:4-7 30:8-11 44:12-15 56:16-19 68:20-23 81:24-27
+Amulets|P|IncreasedLife|#tomaximumlife|normal|1:10-19 6:20-29 16:30-39 24:40-59 33:60-79 38:80-99 46:100-119 54:120-139 60:140-159
+Amulets|P|MaximumLifeIncreasePercent|#%increasedmaximumlife|normal|33:3-4 60:5-6 75:7-8
+Amulets|P|IncreasedMana|#tomaximummana|normal|1:10-14 6:15-24 16:25-34 25:35-54 33:55-64 38:65-79 46:80-89 54:90-104 60:105-124 65:125-149 70:150-164 75:165-179 82:180-189
+Amulets|P|MaximumManaIncreasePercent|#%increasedmaximummana|normal|33:3-4 60:5-6 75:7-8
+Amulets|P|IncreasedEnergyShield|#tomaximumenergyshield|normal|1:8-14 11:15-20 16:21-24 25:25-33 33:34-41 46:42-51 54:52-61 65:62-70 70:71-79 80:80-89
+Amulets|P|IncreasedPhysicalDamageReductionRatingPercent|#%increasedarmour|normal|2:10-14 16:15-20 33:21-26 46:27-32 54:33-38 65:39-44 75:45-50
+Amulets|P|EvasionRatingPercent|#%increasedevasionrating|normal|2:10-14 16:15-20 33:21-26 46:27-32 54:33-38 70:39-44 77:45-50
+Amulets|P|EnergyShieldPercent|#%increasedmaximumenergyshield|normal|2:10-14 16:15-20 33:21-26 46:27-32 54:33-38 65:39-44 75:45-50
+Amulets|S|IncreaseSocketedGemLevel|#tolevelofallspellskills|normal|10:1-1 41:2-2 75:3-3
+Amulets|S|IncreaseSocketedGemLevel|#tolevelofallminionskills|normal|5:1-1 41:2-2 75:3-3
+Amulets|S|IncreaseSocketedGemLevel|#tolevelofalltrapskills|normal|5:1-1 41:2-2 75:3-3
+Amulets|S|IncreaseSocketedGemLevel|#tolevelofallmeleeskills|normal|5:1-1 41:2-2 75:3-3
+Amulets|S|IncreaseSocketedGemLevel|#tolevelofallprojectileskills|normal|5:1-1 41:2-2 75:3-3
+Amulets|S|LifeRegeneration|#liferegenerationpersecond|normal|1:1-2 5:2.1-3 11:3.1-4 17:4.1-6 26:6.1-9 35:9.1-13 47:13.1-18 58:18.1-23 68:23.1-29 75:29.1-33
+Amulets|S|ManaRegeneration|#%increasedmanaregenerationrate|normal|1:10-19 18:20-29 29:30-39 42:40-49 55:50-59 79:60-69
+Amulets|P|IncreasedAccuracy|#toaccuracyrating|normal|1:11-32 11:33-60 18:61-84 26:85-123 36:124-167 48:168-236 58:237-346 67:347-450
+Amulets|S|CriticalStrikeChanceIncrease|#%increasedcriticalhitchance|normal|5:10-14 20:15-19 30:20-24 44:25-29 58:30-34 72:35-40
+Amulets|S|CriticalStrikeMultiplier|#%increasedcriticaldamagebonus|normal|8:10-14 21:15-19 31:20-24 45:25-29 59:30-34 74:35-39
+Amulets|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|normal|3:6-10 24:11-14 40:15-18
+Amulets|P|ItemFoundRarityIncreasePrefix|#%increasedrarityofitemsfound|normal|10:8-11 29:12-15 47:16-19
+Amulets|P|BaseSpirit|#tospirit|normal|16:30-33 25:34-37 33:38-42 46:43-46 54:47-50
+Amulets|S|DamageTakenGainedAsLife|#%ofdamagetakenrecoupedaslife|normal|30:10-12 44:13-15 56:16-18 68:19-21 79:22-24
+Amulets|S|PercentDamageGoesToMana|#%ofdamagetakenrecoupedasmana|normal|31:10-12 45:13-15 57:16-18 69:19-21 80:22-24
+Amulets|P|SpellDamage|#%increasedspelldamage|normal|1:14-18 16:19-23 33:24-28 46:29-34 60:35-41 75:42-48
+Amulets|S|IncreasedCastSpeed|#%increasedcastspeed|normal|1:9-12 18:13-14 35:15-16 51:17-18 60:19-20 66:21-24
+Amulets|P|IncreasedLife|#tomaximumlife|Lesser Essence of the Body|6:20-29
+Amulets|P|IncreasedMana|#tomaximummana|Lesser Essence of the Mind|16:25-34
+Amulets|S|ChaosResistance|#%tochaosresistance|Lesser Essence of Ruin|16:4-7
+Amulets|S|Strength|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Amulets|S|Dexterity|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Amulets|S|Intelligence|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Amulets|P|IncreasedLife|#tomaximumlife|Essence of the Body|38:80-99
+Amulets|P|IncreasedMana|#tomaximummana|Essence of the Mind|46:80-89
+Amulets|S|ChaosResistance|#%tochaosresistance|Essence of Ruin|30:8-11
+Amulets|S|Strength|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Amulets|S|Dexterity|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Amulets|S|Intelligence|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Amulets|P|IncreasedLife|#tomaximumlife|Greater Essence of the Body|46:100-119
+Amulets|P|IncreasedMana|#tomaximummana|Greater Essence of the Mind|54:90-104
+Amulets|S|ChaosResistance|#%tochaosresistance|Greater Essence of Ruin|56:16-19
+Amulets|S|Strength|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Amulets|S|Dexterity|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Amulets|S|Intelligence|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Amulets|S|FireResistance|#%tofireresistance|Lesser Essence of Insulation|12:11-15
+Amulets|S|FireResistance|#%tofireresistance|Essence of Insulation|36:21-25
+Amulets|S|FireResistance|#%tofireresistance|Greater Essence of Insulation|60:31-35
+Amulets|S|ColdResistance|#%tocoldresistance|Lesser Essence of Thawing|14:11-15
+Amulets|S|ColdResistance|#%tocoldresistance|Essence of Thawing|38:21-25
+Amulets|S|ColdResistance|#%tocoldresistance|Greater Essence of Thawing|60:31-35
+Amulets|S|LightningResistance|#%tolightningresistance|Lesser Essence of Grounding|13:11-15
+Amulets|S|LightningResistance|#%tolightningresistance|Essence of Grounding|37:21-25
+Amulets|S|LightningResistance|#%tolightningresistance|Greater Essence of Grounding|60:31-35
+Amulets|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Lesser Essence of Opulence|3:6-10
+Amulets|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Essence of Opulence|24:11-14
+Amulets|S|ItemFoundRarityIncrease|#%increasedrarityofitemsfound|Greater Essence of Opulence|40:15-18
+Amulets|P|AllDefences|#%increasedglobalarmourevasionandenergyshield|Perfect Essence of Enhancement|72:20-30
+Amulets|S|PercentageStrength|#%increasedstrengthdexterityorintelligence|Perfect Essence of the Infinite|72:7-10
+Amulets|S|PercentageDexterity|#%increasedstrengthdexterityorintelligence|Perfect Essence of the Infinite|72:7-10
+Amulets|S|PercentageIntelligence|#%increasedstrengthdexterityorintelligence|Perfect Essence of the Infinite|72:7-10
+Amulets|S|DamageTakenGainedAsLife|#%ofdamagetakenrecoupedaslife|Essence of Hysteria|68:19-21
+Amulets|P|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Amulets|S|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Amulets|P|LocalMaximumQuality|#%tomaximumquality|Essence of the Breach|72:20-20
+Amulets|P|RunicWardPercent|#%increasedmaximumrunicward|Runic Alloy|13:6-10
+Amulets|P|EnchantmentHeistArmour|#%increasedexplicitresistancemodifiermagnitudes|Sovereign Alloy|65:20-30
+Amulets|P|AllDefences|#%increasedglobalarmourevasionandenergyshield|desecrated:Amanamu|65:15-25
+Amulets|P|BodyArmourFromBodyArmour|#%increasedarmourfromequippedbodyarmour|desecrated:Amanamu|65:35-50
+Amulets|P|RemnantEffect|remnantsyoucreatehave#%increasedeffect|desecrated:Amanamu|65:8-15
+Amulets|P|IncreasedMinionDamageIfYouHitEnemy|minionsdeal#%increaseddamageifyouvehitrecently|desecrated:Amanamu|65:15-25
+Amulets|P|InvocatedSpellHalfEnergyChance|invocatedspellshave#%chancetoconsumehalfasmuchenergy|desecrated:Kurgal|65:10-20
+Amulets|P|MaximumEnergyShieldFromBodyArmour|#%increasedenergyshieldfromequippedbodyarmour|desecrated:Kurgal|65:35-50
+Amulets|P|IncreasedSpellDamageOnFullEnergyShield|#%increasedspelldamagewhileonfullenergyshield|desecrated:Kurgal|65:15-25
+Amulets|S|RemnantPickupRadius|remnantscanbecollectedfrom#%furtheraway|desecrated:of Amanamu|65:20-30
+Amulets|S|GlobalItemAttributeRequirements|equipmentandskillgemshave#%reducedattributerequirements|desecrated:of Amanamu|65:15-10
+Amulets|S|AuraEffect|auraskillshave#%increasedmagnitudes|desecrated:of Amanamu|65:8-16
+Amulets|S|FireAndChaosDamageResistance|#%tofireandchaosresistances|desecrated:of Amanamu|65:13-17
+Amulets|S|Strength|#tostrengthandintelligence|desecrated:of Amanamu|65:9-15
+Amulets|S|SkillEffectDuration|#%increasedskilleffectduration|desecrated:of Amanamu|65:8-12
+Amulets|S|ColdAndChaosDamageResistance|#%tocoldandchaosresistances|desecrated:of Kurgal|65:13-17
+Amulets|S|Dexterity|#todexterityandintelligence|desecrated:of Kurgal|65:9-15
+Amulets|S|CooldownRecovery|#%increasedcooldownrecoveryrate|desecrated:of Kurgal|65:8-12
+Amulets|S|ExposureEffect|#%increasedexposureeffect|desecrated:of Kurgal|65:10-15
+Amulets|S|ManaGainedOnKillPercentage|recover#%ofmaximummanaonkill|desecrated:of Kurgal|65:2-3
+Amulets|S|MinionCooldown|minionshave#%increasedcooldownrecoveryrate|desecrated:of Kurgal|65:12-20
+Amulets|S|DamageRemovedFromManaBeforeLife|#%ofdamageistakenfrommanabeforelife|desecrated:of Kurgal|65:8-16
+Amulets|S|GlobalSkillGemQuality|#%toqualityofallskills|desecrated:of Kurgal|65:3-5
+Amulets|S|LightningAndChaosDamageResistance|#%tolightningandchaosresistances|desecrated:of Ulaman|65:13-17
+Amulets|S|RecoverPercentMaxLifeOnKill|recover#%ofmaximumlifeonkill|desecrated:of Ulaman|65:2-3
+Amulets|S|IncreasedSpeed|#%increasedskillspeed|desecrated:of Ulaman|65:3-6
+Amulets|S|Strength|#tostrengthanddexterity|desecrated:of Ulaman|65:9-15
+Amulets|S|HeraldReservationEfficiency|#%increasedreservationefficiencyofheraldskills|desecrated:of Ulaman|65:10-20
+Amulets|S|IncreaseSocketedGemLevel|#tolevelofallskills|desecrated:of Ulaman|65:1-1
+Amulets|P|EvasionRatingFromBodyArmour|#%increasedevasionratingfromequippedbodyarmour|desecrated:Ulaman|65:35-50
+Amulets|P|GloryChanceToNotConsume|#%chanceforskillstoretain#%ofgloryonuse|desecrated:Ulaman|65:20-30,40-40
+Amulets|P|AttackDamage|#%increasedattackdamagewhileonlowlife|desecrated:Ulaman|65:15-25
+Amulets|P|GlobalDeflectionRating|#%increaseddeflectionrating|desecrated:Ulaman|65:10-20
+Amulets|S|GrantedSkill|grantsskillunleash|bloodmark|65:
+Amulets|S|GrantedSkill|grantsskillimpurity|bloodmark|65:
+Amulets|S|GrantedSkill|grantsskillspellslinger|bloodmark|65:
+Amulets|S|GrantedSkill|grantsskillsigilofpower|bloodmark|65:
+Amulets|S|BloodGround|skillswhichcanbeboostedbyelementalgroundsurfacescan/alsobeboostedbybloodground|bloodmark|65:/
+Amulets|S|LifeLeech|openingblowsleech#%ofphysicalattackdamageaslife|bloodmark|65:30-30
+Amulets|S|Blind|warcriesinflictblind|bloodmark|65:
+Amulets|S|GainDarkness|gain#darknessonhitwithchaosskills|bloodmark|65:1-1
+Amulets|S|IncreaseSocketedGemLevel|#tolevelofallwarcryskillgems|bloodmark|65:2-3
+Two_Hand_Maces|S|Strength|#tostrength|normal|1:5-8 11:9-12 22:13-16 33:17-20 44:21-24 55:25-27 66:28-30 74:31-33
+Two_Hand_Maces|S|LocalAttributeRequirements|#%reducedattributerequirements|normal|24:15-15 32:20-20 40:25-25 52:30-30 60:35-35
+Two_Hand_Maces|P|PhysicalDamage|adds#to#physicaldamage|normal|1:2-3,5-7 8:5-8,9-14 16:7-11,14-21 33:10-16,18-28 46:13-20,23-34 54:17-27,30-45 60:21-32,36-54 65:27-41,46-69 75:34-51,58-86
+Two_Hand_Maces|P|FireDamage|adds#to#firedamage|normal|1:2-4,5-7 8:5-9,9-15 16:10-16,17-26 33:17-25,27-39 46:27-34,41-52 54:36-49,54-74 60:51-64,77-98 65:67-89,102-137 75:93-119,142-182 81:123-143,187-216
+Two_Hand_Maces|P|ColdDamage|adds#to#colddamage|normal|1:2-3,4-6 8:5-8,8-13 16:9-13,14-22 33:15-22,23-32 46:23-28,35-43 54:29-40,45-61 60:42-53,64-81 65:55-74,84-111 75:77-98,115-148 81:102-114,154-173
+Two_Hand_Maces|P|LightningDamage|adds#to#lightningdamage|normal|1:1-1,6-10 8:1-2,17-25 16:1-3,28-40 33:1-4,48-70 46:1-4,73-81 54:1-6,85-112 60:1-8,117-149 65:1-12,154-212 75:1-15,219-275 81:1-18,283-328
+Two_Hand_Maces|P|LocalPhysicalDamagePercent|#%increasedphysicaldamage|normal|1:40-49 8:50-64 16:65-84 33:85-109 46:110-134 60:135-154 75:155-169 82:170-179
+Two_Hand_Maces|P|LocalIncreasedPhysicalDamagePercentAndAccuracyRating|#%increasedphysicaldamage/#toaccuracyrating|normal|8:15-19/16-20 14:20-24/21-46 23:25-34/47-72 38:35-44/73-97 54:45-54/98-123 65:55-64/124-149 70:65-74/150-174 81:75-79/175-200
+Two_Hand_Maces|S|IncreaseSocketedGemLevel|#tolevelofallmeleeskills|normal|18:2-2 36:3-3 55:4-4 81:5-5
+Two_Hand_Maces|S|LifeLeech|leeches#%ofphysicaldamageaslife|normal|21:6-6.9 38:7-7.9 54:8-8.9 65:9-9.9
+Two_Hand_Maces|S|ManaLeech|leeches#%ofphysicaldamageasmana|normal|21:5-5.9 38:6-6.9 54:7-7.9 65:8-8.9
+Two_Hand_Maces|S|LifeGainedFromEnemyDeath|gain#lifeperenemykilled|normal|1:4-6 11:7-9 22:10-18 33:19-28 44:29-40 55:41-53 66:54-68 77:69-84
+Two_Hand_Maces|S|ManaGainedFromEnemyDeath|gain#manaperenemykilled|normal|1:2-3 12:4-5 23:6-9 34:10-14 45:15-20 56:21-27 67:28-35 78:36-45
+Two_Hand_Maces|S|LifeGainPerTarget|grants#lifeperenemyhit|normal|8:2-2 20:3-3 30:4-4 40:5-5
+Two_Hand_Maces|S|IncreasedAttackSpeed|#%increasedattackspeed|normal|1:5-7 11:8-10 22:11-13 30:14-16 37:17-19 45:20-22 60:23-25 77:26-28
+Two_Hand_Maces|P|IncreasedAccuracy|#toaccuracyrating|normal|8:11-32 13:33-60 18:61-84 26:85-123 36:124-167 48:168-236 58:237-346 67:347-450 76:451-550
+Two_Hand_Maces|S|CriticalStrikeChanceIncrease|#%increasedcriticalhitchance|normal|1:10-16 20:17-26 30:27-36 44:37-46 59:47-56 73:57-66
+Two_Hand_Maces|S|CriticalStrikeMultiplier|#%tocriticaldamagebonus|normal|8:10-11 21:12-13 30:14-16 44:17-19 59:20-22 73:23-25
+Two_Hand_Maces|S|LightRadiusAndAccuracy|#toaccuracyrating/#%increasedlightradius|normal|8:10-20/5-5 15:21-40/10-10 30:41-60/15-15
+Two_Hand_Maces|S|StunDamageIncrease|causes#%increasedstunbuildup|normal|5:21-30 20:31-40 30:41-50 44:51-60 58:61-70 74:71-80
+Two_Hand_Maces|P|IncreasedWeaponElementalDamagePercent|#%increasedelementaldamagewithattacks|normal|4:34-47 16:48-71 33:72-85 46:86-99 60:100-119 81:120-139
+Two_Hand_Maces|S|MaximumRage|#tomaximumrage|normal|55:8-12 75:13-18
+Two_Hand_Maces|S|GloryGeneration|generate#glorywhenyoukillanenemy|normal|45:1-1 75:2-2
+Two_Hand_Maces|S|FissureChance|skillswhichcreatefissureshavea#%chancetocreateanadditionalfissure|normal|55:40-60
+Two_Hand_Maces|S|AftershockChance|#%surpassingchanceforslamskillsyouuseyourselftocauseanaftershock|normal|50:11-20 70:21-30
+Two_Hand_Maces|S|WarcriesExertAnAdditionalAttack|warcriesempower#additionalattacks|normal|45:1-1
+Two_Hand_Maces|S|ArmourBreak|break#%increasedarmour|normal|55:50-75 70:76-100
+Two_Hand_Maces|S|AdditionalChargeChance|#%chancewhenyougainanendurancechargetogainanadditionalendurancecharge|normal|50:30-50
+Two_Hand_Maces|P|PhysicalDamage|adds#to#physicaldamage|Lesser Essence of Abrasion|8:5-8,9-14
+Two_Hand_Maces|P|FireDamage|adds#to#firedamage|Lesser Essence of Flames|8:5-9,9-15
+Two_Hand_Maces|P|ColdDamage|adds#to#colddamage|Lesser Essence of Ice|8:5-8,8-13
+Two_Hand_Maces|P|LightningDamage|adds#to#lightningdamage|Lesser Essence of Electricity|8:1-2,17-25
+Two_Hand_Maces|P|IncreasedAccuracy|#toaccuracyrating|Lesser Essence of Battle|18:61-84
+Two_Hand_Maces|S|IncreasedAttackSpeed|#%increasedattackspeed|Lesser Essence of Haste|22:11-13
+Two_Hand_Maces|S|Strength|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Two_Hand_Maces|S|Dexterity|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Two_Hand_Maces|S|Intelligence|#tostrengthdexterityorintelligence|Lesser Essence of the Infinite|11:9-12
+Two_Hand_Maces|P|PhysicalDamage|adds#to#physicaldamage|Essence of Abrasion|46:13-20,23-34
+Two_Hand_Maces|P|FireDamage|adds#to#firedamage|Essence of Flames|46:27-34,41-52
+Two_Hand_Maces|P|ColdDamage|adds#to#colddamage|Essence of Ice|46:23-28,35-43
+Two_Hand_Maces|P|LightningDamage|adds#to#lightningdamage|Essence of Electricity|46:1-4,73-81
+Two_Hand_Maces|P|IncreasedAccuracy|#toaccuracyrating|Essence of Battle|36:124-167
+Two_Hand_Maces|S|IncreasedAttackSpeed|#%increasedattackspeed|Essence of Haste|37:17-19
+Two_Hand_Maces|S|Strength|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Two_Hand_Maces|S|Dexterity|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Two_Hand_Maces|S|Intelligence|#tostrengthdexterityorintelligence|Essence of the Infinite|33:17-20
+Two_Hand_Maces|P|PhysicalDamage|adds#to#physicaldamage|Greater Essence of Abrasion|60:21-32,36-54
+Two_Hand_Maces|P|FireDamage|adds#to#firedamage|Greater Essence of Flames|60:51-64,77-98
+Two_Hand_Maces|P|ColdDamage|adds#to#colddamage|Greater Essence of Ice|60:42-53,64-81
+Two_Hand_Maces|P|LightningDamage|adds#to#lightningdamage|Greater Essence of Electricity|60:1-8,117-149
+Two_Hand_Maces|P|IncreasedAccuracy|#toaccuracyrating|Greater Essence of Battle|58:237-346
+Two_Hand_Maces|S|IncreasedAttackSpeed|#%increasedattackspeed|Greater Essence of Haste|60:23-25
+Two_Hand_Maces|S|Strength|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Two_Hand_Maces|S|Dexterity|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Two_Hand_Maces|S|Intelligence|#tostrengthdexterityorintelligence|Greater Essence of the Infinite|55:25-27
+Two_Hand_Maces|S|CriticalStrikeChanceIncrease|#%increasedcriticalhitchance|Lesser Essence of Seeking|20:17-26
+Two_Hand_Maces|S|CriticalStrikeChanceIncrease|#%increasedcriticalhitchance|Essence of Seeking|30:27-36
+Two_Hand_Maces|S|CriticalStrikeChanceIncrease|#%increasedcriticalhitchance|Greater Essence of Seeking|44:37-46
+Two_Hand_Maces|P|MartialWeaponGainedDamage|gain#%ofdamageasextraphysicaldamage|Perfect Essence of Abrasion|72:25-33
+Two_Hand_Maces|P|MartialWeaponGainedDamage|gain#%ofdamageasextrafiredamage|Perfect Essence of Flames|72:25-33
+Two_Hand_Maces|P|MartialWeaponGainedDamage|gain#%ofdamageasextracolddamage|Perfect Essence of Ice|72:25-33
+Two_Hand_Maces|P|MartialWeaponGainedDamage|gain#%ofdamageasextralightningdamage|Perfect Essence of Electricity|72:25-33
+Two_Hand_Maces|S|IncreaseSocketedGemLevel|#tolevelofallattackskills|Perfect Essence of Battle|72:3-3
+Two_Hand_Maces|S|Onslaught|#%chancetogainonslaughtonkillinghitswiththisweapon|Perfect Essence of Haste|72:20-25
+Two_Hand_Maces|P|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Two_Hand_Maces|S|EssenceAbyss|markoftheabyssallord|Essence of the Abyss|1:
+Two_Hand_Maces|S|BaseRunicWard|#tomaximumrunicward|Protective Alloy|25:51-74
+Two_Hand_Maces|S|AilmentEffect|#%increasedmagnitudeofailmentsyouinflict|Prismatic Alloy|45:20-30
+Two_Hand_Maces|S|SoulCore|#%increasedeffectofsocketedaugmentitems|Sovereign Alloy|65:20-30
+Two_Hand_Maces|P|IncreasedAccuracy|#toaccuracyrating/#%increasedcriticalhitchance|Celestial Alloy|65:327-427/5-8
+Two_Hand_Maces|S|Strength|#%increasedphysicaldamage/#toallattributes|Transcendent Alloy|65:15-20/7-10
+Two_Hand_Maces|S|GloryChanceToNotConsume|#%chanceforskillstoretain#%ofgloryonuse|The Runefather's Alloy|65:60-75,40-40
+Two_Hand_Maces|P|FireResistancePenetration|hitswiththisweaponpenetrate#%fireresistance|desecrated:Amanamu|65:15-25
+Two_Hand_Maces|P|DamagevsArmourBrokenEnemies|#%increaseddamageagainstenemieswithfullybrokenarmour|desecrated:Amanamu|65:86-99
+Two_Hand_Maces|P|ExertedAttackDamage|empoweredattacksdeal#%increaseddamage|desecrated:Kurgal|65:86-99
+Two_Hand_Maces|P|ColdResistancePenetration|hitswiththisweaponpenetrate#%coldresistance|desecrated:Kurgal|65:15-25
+Two_Hand_Maces|P|LocalPhysicalDamagePercent|#%increasedphysicaldamage/#%reducedattackspeed|desecrated:Kurgal|65:110-154/15-15
+Two_Hand_Maces|S|SpiritReservationEfficiency|#%increasedspiritreservationefficiencyofskills|desecrated:of Amanamu|65:5-10
+Two_Hand_Maces|S|AftershockChance|#%surpassingchanceformaceslamskillsyouuseyourselftocauseanaftershock|desecrated:of Amanamu|65:20-27
+Two_Hand_Maces|S|FissureChance|skillswhichcreatefissureshavea#%chancetocreateanadditionalfissure|desecrated:of Amanamu|65:25-31
+Two_Hand_Maces|S|ArmourPenetration|breakarmourequalto#%ofphysicaldamagedealt|desecrated:of Amanamu|65:4-7
+Two_Hand_Maces|S|ManaCostEfficiency|#%increasedcostefficiencyofattacks|desecrated:of Kurgal|65:8-15
+Two_Hand_Maces|S|WarcryCooldownSpeed|#%increasedwarcrycooldownrecoveryrate|desecrated:of Kurgal|65:25-31
+Two_Hand_Maces|S|LifeCost|#%ofskillmanacostsconvertedtolifecosts|desecrated:of Ulaman|65:15-20
+Two_Hand_Maces|S|SummonTotemCastSpeed|#%increasedtotemplacementspeed|desecrated:of Ulaman|65:25-31
+Two_Hand_Maces|P|LightningResistancePenetration|hitswiththisweaponpenetrate#%lightningresistance|desecrated:Ulaman|65:15-25
+Two_Hand_Maces|P|AdditionalTotems|#tomaximumnumberofsummonedtotemswhichusemeleeattacks|desecrated:Ulaman|65:1-1
+Two_Hand_Maces|P|TotemDamage|#%increaseddamagewhileyouhaveatotem|desecrated:Ulaman|65:86-99
+Two_Hand_Maces|S|MeleeSplash|strikesdealsplashdamage|bloodmark|65:
+Two_Hand_Maces|S|SlamsInflictImpales|impales#timesonhitwithslamskills|bloodmark|65:1-2
+Two_Hand_Maces|S|GrantedSkill|spendanendurancechargeifablewhenyouslamtotriggercrater|bloodmark|65:
+Two_Hand_Maces|S|GrantedSkill|triggerskitteringstoneonslam|bloodmark|65:

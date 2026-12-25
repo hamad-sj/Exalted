@@ -6,6 +6,8 @@ import sys
 import os
 import time
 
+from item_parser import has_item_header
+
 
 class _KeyboardInput(ct.Structure):
     _fields_ = [("vk", w.WORD), ("scan", w.WORD), ("flags", w.DWORD),
@@ -152,7 +154,7 @@ def _send_copy(hwnd):
     return sent == len(events)
 
 
-def _clipboard_text():
+def _clipboard_text(*, item_only=False):
     """Bound the Unicode read while the caller holds the clipboard open."""
     handle = u.GetClipboardData(13)  # CF_UNICODETEXT
     size = k.GlobalSize(handle) if handle else 0
@@ -162,6 +164,11 @@ def _clipboard_text():
     if not ptr:
         return ""
     try:
+        if item_only:
+            # Avoid copying the entire clipboard into Python for unrelated text.
+            prefix = ct.string_at(ptr, min(size // 2, 32) * 2).decode("utf-16-le", errors="replace")
+            if not prefix.lstrip("\ufeff \t\r\n").startswith("Item Class: "):
+                return ""
         raw = ct.string_at(ptr, min(size // 2, 65537) * 2)
         text, end, _ = raw.decode("utf-16-le", errors="replace").partition("\0")
         return text if end else ""
@@ -169,7 +176,7 @@ def _clipboard_text():
         k.GlobalUnlock(handle)
 
 
-def _read_copy(sequence, hwnd, game_pid):
+def _read_copy(sequence, hwnd, game_pid, *, allow_unowned=False):
     """Check provenance under the same lock used for the read."""
     if not u.OpenClipboard(None):
         return "", "busy"
@@ -179,20 +186,23 @@ def _read_copy(sequence, hwnd, game_pid):
         if foreground() != hwnd or pid(hwnd) != game_pid:
             return "", "focus"
         owner = u.GetClipboardOwner()
-        if not owner:
+        if not owner and not allow_unowned:
             return "", "unowned"
-        if pid(owner) != game_pid:
+        if owner and pid(owner) != game_pid:
             return "", "foreign"
-        text = _clipboard_text()
-        if u.GetClipboardSequenceNumber() != sequence or foreground() != hwnd:
+        text = _clipboard_text(item_only=not owner)
+        if (u.GetClipboardSequenceNumber() != sequence or u.GetClipboardOwner() != owner
+                or foreground() != hwnd or pid(hwnd) != game_pid):
             return "", "changed"
+        if not owner and not has_item_header(text):
+            return "", "format"
         return (text, "") if text else ("", "text")
     finally:
         u.CloseClipboard()
 
 
 def paste_unowned_item(sequence):
-    """Only the explicit Paste button may request this particular unowned copy."""
+    """Read the exact pending copy after an explicit click in confirmation mode."""
     if not sequence or not (own_window() or foreground()) or not u.OpenClipboard(None):
         return ""
     try:
@@ -204,7 +214,7 @@ def paste_unowned_item(sequence):
         u.CloseClipboard()
 
 
-def copy_item(root, done):
+def copy_item(root, done, *, confirm_unowned=False):
     """Send once, then poll metadata without blocking Tk or repeating input."""
     hwnd = foreground()
     game_pid = pid(hwnd) if hwnd else 0
@@ -216,25 +226,34 @@ def copy_item(root, done):
     if not _send_copy(hwnd):
         return done("", "blocked")
     deadline = time.monotonic() + .8
+    pending = None
+    timeout_reason = "unchanged"
 
     def poll():
-        if foreground() != hwnd:
+        nonlocal pending, timeout_reason
+        if foreground() != hwnd or pid(hwnd) != game_pid:
             return done("", "focus")
+        if time.monotonic() > deadline:
+            return done("", timeout_reason)
         sequence = u.GetClipboardSequenceNumber()
-        reason = "unchanged"
+        if pending is not None and sequence != pending:
+            return done("", "changed")
         if sequence and sequence != before:
-            if not u.GetClipboardOwner():
-                reason = "unowned"
-            else:
-                text, reason = _read_copy(sequence, hwnd, game_pid)
-                if text:
-                    return done(text)
-                if reason not in ("busy", "unowned"):
-                    return done("", reason)
-        if time.monotonic() >= deadline:
-            if reason == "unowned":
+            # Wait one more poll for an ownerless copy to settle. Never
+            # switch to another sequence while waiting for the clipboard lock.
+            stable = pending == sequence
+            pending = sequence
+            text, reason = _read_copy(sequence, hwnd, game_pid,
+                                      allow_unowned=stable and not confirm_unowned)
+            if text:
+                return done(text)
+            if reason == "unowned" and stable and confirm_unowned:
                 return done("", reason, sequence)
-            return done("", reason)
+            if reason not in ("busy", "unowned"):
+                return done("", reason)
+            timeout_reason = "busy" if reason == "busy" else "unchanged"
+        if time.monotonic() >= deadline:
+            return done("", timeout_reason)
         root.after(25, poll)
 
     root.after(25, poll)

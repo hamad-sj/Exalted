@@ -48,6 +48,15 @@ _FLAG_LINES = {"corrupted", "mirrored", "unidentified", "fractured item",
                "synthesised item", "split"}
 
 
+@dataclass(frozen=True)
+class AffixInfo:
+    group: int = 0
+    side: str = ""
+    tier: int | None = None
+    fractured: bool = False
+    desecrated: bool = False
+
+
 @dataclass
 class ParsedItem:
     raw: str
@@ -68,6 +77,9 @@ class ParsedItem:
     gear_properties: dict[str, str] = field(default_factory=dict)
     mirrored: bool = False
     special_mods: list[str] = field(default_factory=list)
+    affix_info: list[AffixInfo] = field(default_factory=list)
+
+    required_level: int | None = None
 
     @property
     def display_name(self) -> str:
@@ -84,11 +96,29 @@ class ParsedItem:
 
 def _clean_mod(line: str) -> str:
     """Strip trailing annotations like ' (implicit)', ' (fractured)', ranges."""
-    line = re.sub(r"\s*\((implicit|enchant|fractured|crafted|desecrated|rune)\)\s*$",
+    line = re.sub(r"\s*\((implicit|enchant|fractured|crafted|desecrated|forgemarked|rune)\)\s*$",
                   "", line, flags=re.I)
     # Advanced mod descriptions add roll ranges in parentheses: "+35(30-40)% ..."
     line = re.sub(r"(\d)\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)", r"\1", line)
     return line.strip()
+
+
+def has_item_header(text: str) -> bool:
+    """Recognize a complete English item header before accepting an unowned copy."""
+    lines = text.lstrip("\ufeff \t\r\n").splitlines()
+    if len(lines) < 5 or not re.fullmatch(r"Item Class: +\S.*", lines[0]):
+        return False
+    if lines[1].strip() not in {
+        "Rarity: Normal", "Rarity: Magic", "Rarity: Rare", "Rarity: Unique",
+        "Rarity: Currency", "Rarity: Gem", "Rarity: Divination Card", "Rarity: Quest",
+        "Rarity: Relic",
+    }:
+        return False
+    # One name line for currency / magic items, two for most rares and uniques.
+    separator = 3 if lines[3] == SECTION_SEP else 4
+    return (len(lines) > separator + 1 and lines[separator] == SECTION_SEP
+            and all(line.strip() and line != SECTION_SEP for line in lines[2:separator])
+            and bool(lines[separator + 1].strip()))
 
 
 def parse_item(text: str) -> ParsedItem | None:
@@ -123,17 +153,31 @@ def parse_item(text: str) -> ParsedItem | None:
     # Heuristic: the section containing "Item Level:" splits properties (above)
     # from mods (below). Implicits are the first mod section when the item has
     # more than one mod section; enchants are tagged '(enchant)'.
-    mod_sections: list[list[str]] = []
+    mod_sections = []
+    group = 0
+    last_mod_has_header = False
     seen_item_level = False
     for section in sections[1:]:
         lines = [ln.strip() for ln in section.splitlines() if ln.strip()]
-        section_mods: list[str] = []
+        section_mods = []
+        header = ""
+        has_header = False
         for ln in lines:
             low = ln.lower()
+            # Advanced copies put affix names, tiers and tags on separate
+            # braced lines. Only the following rolls belong in the comparison.
+            if ln.startswith("{") and ln.endswith("}"):
+                has_header = True
+                header = low
+                group += 1
+                continue
             if low.startswith("item level:"):
                 seen_item_level = True
                 m = re.search(r"\d+", ln)
                 item.item_level = int(m.group()) if m else None
+            elif not seen_item_level and (required := re.match(
+                    r"^(?:requires?(?:ments?)?[: ]+\s*)?level[ :]+(\d+)\b", low)):
+                item.required_level = int(required[1])
             elif low.startswith("quality:"):
                 m = re.search(r"\+?(\d+)", ln)
                 item.quality = int(m.group(1)) if m else None
@@ -156,38 +200,60 @@ def parse_item(text: str) -> ParsedItem | None:
                 item.gear_properties[key] = value.replace("(augmented)", "").strip()
             elif low.endswith(("(rune)", "(soul core)", "(talisman)", "(bonded)")):
                 item.socket_mods.append(_clean_mod(ln.rsplit("(", 1)[0]))
+            elif "implicit modifier" in header:
+                item.implicit_mods.append(_clean_mod(ln))
+            elif "enchant modifier" in header:
+                item.enchant_mods.append(_clean_mod(ln))
             elif low.startswith(_PROPERTY_PREFIXES):
                 continue
             elif low.startswith(("flavour text", '"')) or ln.startswith('"'):
                 continue  # flavour text
+            elif item.rarity == "Unique" and (item.corrupted or item.mirrored) and mod_sections:
+                # Status flags follow the rolls. Lore after them can even
+                # contain numbers. Continue parsing flags above.
+                continue
             elif seen_item_level or item.rarity in ("Currency", "Gem"):
                 if low.endswith(("(fractured)", "(desecrated)", "(crafted)", "(forgemarked)")):
                     item.special_mods.append(low)
-                section_mods.append(ln)
+                side = re.search(r"\b(prefix|suffix)\b", header)
+                tier = re.search(r"tier:\s*(\d{1,3})\b", header)
+                meta = AffixInfo(group if header else 0, side[1][0].upper() if side else "",
+                                 int(tier[1]) if tier else None,
+                                 "fractured" in header or low.endswith("(fractured)"),
+                                 "desecrated" in header or low.endswith("(desecrated)"))
+                section_mods.append((ln, meta))
             # Lines before Item Level that aren't properties are usually
             # weapon/armour stats already filtered above; ignore the rest.
         if section_mods:
             mod_sections.append(section_mods)
+            last_mod_has_header = has_header
 
     # Split mod sections into implicit / explicit. Enchant-tagged lines are
     # pulled out wherever they appear.
-    cleaned_sections: list[list[str]] = []
+    cleaned_sections = []
     for section in mod_sections:
         cleaned = []
-        for ln in section:
+        for ln, meta in section:
             if ln.lower().endswith("(implicit)"):
                 item.implicit_mods.append(_clean_mod(ln))
             elif ln.lower().endswith("(enchant)"):
                 item.enchant_mods.append(_clean_mod(ln))
             else:
-                cleaned.append(_clean_mod(ln))
+                cleaned.append((_clean_mod(ln), meta))
         if cleaned:
             cleaned_sections.append(cleaned)
-    if len(cleaned_sections) >= 2 and not item.implicit_mods:
-        item.implicit_mods.extend(cleaned_sections[0])
-        for s in cleaned_sections[1:]:
-            item.explicit_mods.extend(s)
-    elif cleaned_sections:
-        item.explicit_mods = [line for section in cleaned_sections for line in section]
-
+    # Without a status flag, a final unmarked verse may lack punctuation.
+    # Preserve header-marked effects even when none of them have a roll.
+    if item.rarity == "Unique" and len(cleaned_sections) >= 2 and not last_mod_has_header:
+        tail = [line for line, _ in cleaned_sections[-1]]
+        if (not any(re.search(r"\d", line) for line in tail)
+                and (len(tail) > 1 or tail[-1].endswith((".", "!", "?", "\u201d")))):
+            cleaned_sections.pop()
+    if (len(cleaned_sections) >= 2 and not item.implicit_mods
+            and not any(meta.side for _, meta in cleaned_sections[0])):
+        item.implicit_mods.extend(line for line, _ in cleaned_sections.pop(0))
+    for section in cleaned_sections:
+        for line, meta in section:
+            item.explicit_mods.append(line)
+            item.affix_info.append(meta)
     return item

@@ -1,4 +1,4 @@
-"""Public GETs only, from the explicit sync command. Overlay uses cached data."""
+"""Public GETs only, during startup or manual sync. Overlay uses cached data."""
 import hashlib
 import io
 import json
@@ -10,10 +10,12 @@ import urllib.request
 import urllib.error
 from pathlib import Path
 
+from app_version import VERSION
+
 DATA = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "Exalted"
 CACHE = DATA / "market"
 ICONS = DATA / "icons"
-AGENT = "Exalted/0.1 (+https://github.com/hamad-sj/Exalted/issues)"
+AGENT = f"Exalted/{VERSION} (+https://github.com/hamad-sj/Exalted/issues)"
 DEFAULT_LEAGUE = "Conquerors of Wraeclast"
 PREFIX = "https://poe.ninja/poe2/api/economy/"
 ICON_HOSTS = {"assets.poe.ninja", "web.poecdn.com"}
