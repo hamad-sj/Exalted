@@ -6,7 +6,7 @@ if not exist ".venv\Scripts\python.exe" (
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" -E -s -B -X utf8 sync.py
+".venv\Scripts\python.exe" -E -s -B -X utf8 sync.py --extra-uniques
 set "result=%errorlevel%"
 pause
 exit /b %result%

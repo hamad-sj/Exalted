@@ -1,6 +1,8 @@
 """Local poe.ninja price snapshots and currency conversion."""
 from __future__ import annotations
 import market
+import scout
+import math
 import http.client
 import json
 import re
@@ -61,6 +63,10 @@ class NinjaPrices:
     ritual_at: float = 0.0
     unique_quotes: list = field(default_factory=list)  # (name, base, divine price)
 
+    scout_prices: dict = field(default_factory=dict)
+    scout_at: float = 0
+    unique_count: int = 0
+
     def lookup(self, name: str) -> float | None:
         hit = self.by_name.get(name.strip().lower())
         return hit[0] if hit else None
@@ -96,7 +102,8 @@ class NinjaClient:
 
     def prices(self, force=False):
         with self._lock:
-            if force or self._cache is None:
+            if (force or self._cache is None
+                    or (self._cache.scout_prices and time.time()-self._cache.scout_at >= scout.MAX_AGE)):
                 return self._prices_locked()
             return self._cache
 
@@ -175,11 +182,17 @@ class NinjaClient:
             rows = []
             for line in data.get("lines", []):
                 name, value = line.get("name"), line.get("primaryValue")
-                if name and value is not None:
-                    rows.append((name, float(value)))
+                if isinstance(name, str) and name and value is not None:
+                    try:
+                        value = float(value)
+                    except (TypeError, ValueError, OverflowError):
+                        continue
+                    if not math.isfinite(value) or value <= 0 or line.get("listingCount") == 0:
+                        continue
+                    rows.append((name, value))
                     if (cat in {"UniqueWeapons", "UniqueArmours", "UniqueAccessories"}
                             and isinstance(line.get("baseType"), str)
-                            and line.get("listingCount") != 0 and not line.get("corrupted")):
+                            and not line.get("corrupted")):
                         out.unique_quotes.append((name, line["baseType"], float(value)))
                     # Keep the cheapest variant as the headline price.
                     prev = out.by_name.get(name.lower())
@@ -187,8 +200,18 @@ class NinjaClient:
                         out.by_name[name.lower()] = (float(value), cat)
             if rows:
                 out.categories[cat] = sorted(rows, key=lambda r: -r[1])
-        if not out.by_name:
-            if self._cache is not None:
+        out.unique_count = sum(cat.startswith("Unique") for _, cat in out.by_name.values())
+        # Keep source, age and normalized name separate. Do not feed Scout into
+        # icon pricing, automatic loot tracking, or the fixed Ritual watchlist.
+        out.scout_at, extra = scout.read(self.league)
+        seen = {name.replace("’", "'").casefold() for name in out.by_name}
+        for name, kind, value in extra:
+            key = name.replace("’", "'").casefold()
+            if key not in seen:
+                out.scout_prices[key] = min(value, out.scout_prices.get(key, value))
+                out.unique_quotes.append((name, kind, value))
+        if not out.by_name and not out.scout_prices:
+            if self._cache is not None and not self._cache.scout_prices:
                 return self._cache  # stale prices beat no prices
             raise TradeUnavailable("No prices cached. Run Sync.cmd first.")
         self._cache = out

@@ -34,13 +34,19 @@ Panels open in the center of the primary display and size their text and icons t
 
 Scan labels use shorter currency names where space is tight. **c** means Chaos Orb, **ex** or **e** means Exalted Orb, and **d** means Divine Orb. The star marks the highest estimated reward.
 
+## Extra unique prices
+
+Run **Sync.cmd** to check both poe.ninja and [PoE2 Scout](https://poe2scout.com/). If Exalted is open, press **Ctrl+Shift+R** after sync finishes. The console shows how many unique names Scout added. Startup refreshes poe.ninja and reuses any recent Scout data. Only manual sync requests the additional public league feed.
+
+Scout fills missing names for **Ctrl+E** and the **Ctrl+F** Runeshape comparison. Primary prices take priority. Scout estimates are labeled and excluded from loot totals and Ritual pickup references. Each league has its own cache. Scout refreshes at most once an hour, with a 24-hour cutoff. If the request fails or the Divine Orb rate is missing, existing unexpired quotes stay available. The number of additional names can be zero.
+
 ## Runeshape Combinations
 
 Open the English book and press **Ctrl+F** with the rows visible. When the list offers unique categories, stars beside the rows mark the leading choices. Read the reason below the list. The ten armour and weapon labels have built-in recognition, including separate One Hand Mace and Two Hand Mace entries. Other supported categories rely on Windows OCR. Mixed or unreadable lists go through the usual item scanner.
 
 **2 at 5+ div · 6 at 1+ div** means two distinct unique names reach 5 div and six reach 1 div, including the first two. Rows with no 5-div uniques show only the 1-div count. The comparison prioritizes the first count, then the second, then the median. If counts are identical across categories, labels show medians. A full tie or fewer than two priced categories gets no star. Missing prices are excluded. Run **Sync.cmd** then **Ctrl+Shift+R** if data is missing or old.
 
-The scanner uses the cheapest qualifying quote per name from the local [poe.ninja stash feed](https://poe.ninja/docs/api), grouped by English [base types](https://poe2db.tw/us/Body_Armours). It skips unknown bases, flagged corrupted items, Runemastered and Runeforged bases and selected [reported restricted drops](https://goffmeta.com/poe-2/guides/boss-unique-drops). Market coverage and exclusions are incomplete. The star compares categories only. Exact reward eligibility, rarity weights and expected profit are unknown.
+Each row shows the top priced name and its market estimate, even below 1 div. The scanner uses the cheapest qualifying quote per name from the local [poe.ninja stash feed](https://poe.ninja/docs/api), grouped by English [base types](https://poe2db.tw/us/Body_Armours). It skips unknown bases, flagged corrupted items, Runemastered and Runeforged bases and selected [reported restricted drops](https://goffmeta.com/poe-2/guides/boss-unique-drops). Market coverage and exclusions are incomplete. The star compares categories only. Exact reward eligibility, rarity weights and expected profit are unknown.
 
 ## Ritual Favours
 
@@ -124,7 +130,7 @@ The bundled English tier data in `craft_pools.csv` contains numeric ranges and n
 
 - The overlay checks the foreground window title and executable name, polls configured keys while the game is active, and processes captures in memory. Visible scan (Ctrl+F by default) can include notifications or other content visible over the game on the primary display. Window scan (Ctrl+Shift+F by default) reads only the game window. There is no automatic switch or second capture. It uses Windows OCR locally. It checks clipboard sequence and ownership before reading copied text. The clipboard may still be saved by Windows clipboard history.
 - Settings, the imported guide, price snapshots, icons, recognition templates and loot history stay in `%LOCALAPPDATA%\Exalted`. Delete that directory to reset all local state, including loot. No administrator rights, session cookies, process memory reads, global keyboard hooks, telemetry or automatic code updates are required.
-- Startup and manual sync send public HTTPS requests to `poe.ninja`, `assets.poe.ninja` and `web.poecdn.com`. Importing a guide requests its public page from `mobalytics.gg`. Services can see network metadata such as your IP address. Comparisons stay local. Trade searches use the guide’s filters. Exalted sends no screenshots or copied item text.
+- Startup and manual sync send public HTTPS requests to `poe.ninja`, `assets.poe.ninja` and `web.poecdn.com`. **Sync.cmd** also requests the selected league’s public item list from `api.poe2scout.com`. Importing a guide requests its public page from `mobalytics.gg`. Services can see network metadata such as your IP address. Comparisons stay local. Trade searches use the guide’s filters. Exalted sends no screenshots or copied item text.
 - Improve requests prices from `poe.ninja` by league and category. Quotes refresh on opening the planner after five minutes or the server's longer cache interval. Offline estimates show the age of cached prices. For missing tier tables, Improve requests a fixed item class page from `poe2db.tw` and caches the normalized table locally.
 - Prices are indicative. Art shared by several items, stack digits, partial caches, custom layouts and scaling can cause missed or incorrect labels. Confirm valuable trades manually. A blank game capture is not retried against the desktop.
 - This is an independent project. It has no endorsement from Grinding Gear Games. Review current game rules before use.

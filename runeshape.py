@@ -13,6 +13,7 @@ _BASES = {
     "Boots": "greaves boots sandals slippers sabatons leggings shoes cuisses",
     "Body Armour": ("vest robe coat vestments garb jacket garment armour raiment cuirass "
                     "plate mail mantle platemail regalia markings ringmail"),
+    "Dagger": "dagger shank knife",
     "Sword": "sword shortsword longsword blade",
     "Two Hand Mace": "greatclub greathammer greatmace maul sledge",
     "One Hand Mace": "club mace warpick hammer star forgehammer",
@@ -20,18 +21,32 @@ _BASES = {
     "Spear": "spear",
     "Quarterstaff": "quarterstaff",
     "Belt": "belt",
-    "Amulet": "amulet",
-    "Ring": "ring",
-    "Bow": "bow",
-    "Crossbow": "crossbow",
+    "Amulet": "amulet chain pendant",
+    "Ring": "ring signet",
+    "Bow": "bow shortbow greatbow",
+    "Crossbow": "crossbow cannon instrument",
     "Quiver": "quiver",
-    "Staff": "staff",
+    "Staff": "staff oar",
     "Sceptre": "sceptre",
-    "Wand": "wand",
-    "Shield": "shield buckler targe",
+    "Wand": "wand fork",
+    "Shield": "shield buckler targe defender fortress",
     "Focus": "focus",
 }
 _BY_SUFFIX = {word: kind for kind, words in _BASES.items() for word in words.split()}
+
+# Scout supplies the item class instead of the base. Resolve the whole
+# class before checking suffixes, especially for Two Hand Maces.
+_CLASSES = {k.lower(): k for k in _BASES}
+_CLASSES.update({k.lower()+"s": k for k in _BASES})
+_CLASSES.update({"staves": "Staff", "quarterstaves": "Quarterstaff", "foci": "Focus",
+                 "focuses": "Focus", "one hand swords": "Sword", "two hand swords": "Sword",
+                 "one hand sword": "Sword", "two hand sword": "Sword", "body armours": "Body Armour"})
+
+
+def category(base):
+    text = " ".join(base.lower().replace("-", " ").replace("_", " ").replace("handed", "hand").split())
+    return _CLASSES.get(text) or _BY_SUFFIX.get(text.split(" ")[-1])
+
 
 # Conservative exclusions for reported exclusive sources. This is not an
 # Expedition drop table. Keep these independent of Ritual pickup references.
@@ -147,30 +162,37 @@ def detect(img, ocr=None):
     return [(round(y*scale), name) for y, name in rows]
 
 
-def _scores(quotes):
+def _groups(quotes):
     """Count distinct names, never variants. Counts are not weighted drop odds."""
     groups = {}
     for name, base, value in quotes:
         key = name.strip().replace("’", "'").casefold()
         words = base.lower().split()
-        kind = _BY_SUFFIX.get(words[-1]) if words else None
+        kind = category(base)
         if "runemastered" in words or "runeforged" in words:
             continue
         if not kind or not key or key in _RESTRICTED or not math.isfinite(value) or value <= 0:
             continue
         group = groups.setdefault(kind, {})
-        group[key] = min(value, group.get(key, value))
-    return {kind: (sum(v >= 5 for v in group.values()),
-                   sum(v >= 1 for v in group.values()), median(group.values()))
-            for kind, group in groups.items()}
+        if key not in group or value < group[key][1]:
+            group[key] = (name, value)
+    return groups
+
+
+def _score(entries):
+    values = [v for name, v in entries.values()]
+    return (sum(v >= 5 for v in values), sum(v >= 1 for v in values), median(values))
 
 
 def recommend(rows, prices, height):
     scale = height/1152
-    scores = _scores(prices.unique_quotes)
+    groups = _groups(prices.unique_quotes)
+    scores = {k: _score(group) for k, group in groups.items()}
+    used_scout = any(key in prices.scout_prices for _, k in rows for key in groups.get(k, {}))
     available = {k: scores[k] for _, k in rows if k in scores}
     best = max(available.values(), default=None)
     leaders = [k for k in available if available[k] == best]
+    show_counts = len({s[:2] for s in available.values()}) > 1
     specs, lines = [], []
     for y, kind in rows:
         score = available.get(kind)
@@ -179,14 +201,20 @@ def recommend(rows, prices, height):
             label = "No data"
         else:
             high, mid, typical = score
-            if best[1] and len({s[:2] for s in available.values()}) > 1:
-                label = f"{mid} at 1+ div" if mid else "None at 1+ div"
+            if show_counts:
+                label = f"{mid} at 1+ div" if mid else f"{len(groups[kind])} priced"
                 if high:
                     label = f"{high} at 5+ div   ·   {label}"
             else:
                 price = (format_price(typical, prices.rates) if prices.rates.get("exalted")
                          else f"{typical:.3g} div")
                 label = f"Median {price}"
+            # A real name and price are useful even when no unique reaches one Divine.
+            top, value = max(groups[kind].values(), key=lambda pair: pair[1])
+            amount = (format_price(value, prices.rates) if prices.rates.get("exalted")
+                      else f"{value:.3g} div")
+            source = " (Scout)" if top.replace("’", "'").casefold() in prices.scout_prices else ""
+            label += f"   ·   Top {top} {amount}{source}"
         mark = "★ " if star else ""
         specs.append((round(_LABEL_X*scale), y+round(10*scale), mark+label,
                       "#ffd75e" if star else "#f2e7cd", 13, "left"))
@@ -206,7 +234,9 @@ def recommend(rows, prices, height):
     if leaders:
         scope = "Partial prices" if len(available) < len(rows) else "Market comparison"
         notes.append(f"{scope} · Drop odds unknown")
-        notes.append(f"{prices.league}   ·   {price_age_text(prices.fetched_at)}")
+        ages = [t for t in (prices.fetched_at, prices.scout_at if used_scout else 0) if t]
+        source = " · Includes Scout" if used_scout else ""
+        notes.append(f"{prices.league}{source}   ·   {price_age_text(min(ages, default=0))}")
     # A four-row summary used to cover rows five and six on the next scan.
     bottom = max(rows[-1][0], round(_SIXTH_ROW_Y*scale))
     totals = [(round(314*scale), bottom+round((54+i*30)*scale), text,

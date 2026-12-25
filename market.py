@@ -28,6 +28,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def validate(url, icon=False):
     parsed = urllib.parse.urlsplit(url)
+    if not icon and re.fullmatch(
+            r"https://api\.poe2scout\.com/poe2/Leagues/(?!\.{1,2}/)(?:[A-Za-z0-9_.~-]|%[0-9A-F]{2}){1,1200}/Items", url):
+        return
     allowed = ICON_HOSTS if icon else {"poe.ninja"}
     if (parsed.scheme != "https" or parsed.netloc not in allowed
             or not parsed.path.startswith("/") or parsed.fragment

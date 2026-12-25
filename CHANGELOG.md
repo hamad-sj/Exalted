@@ -1,5 +1,11 @@
 # Exalted changelog
 
+## v0.8.3 (2026-12-25)
+
+- Run **Sync.cmd** to check PoE2 Scout for unique names missing from poe.ninja. The console reports how many it adds. Press **Ctrl+Shift+R** to reload an open overlay.
+- Runeshape labels now show the highest priced name and quote in each category, including categories below 1 div. Additional bases include Runic Fork, daggers, shortbows and greatbows.
+- Ctrl+E labels supplementary estimates separately. These estimates never affect loot totals or Ritual pickup references.
+
 ## v0.8.2 (2026-12-25)
 
 - Runeshape labels sit to the right of the reward names. Shorter price counts keep the list readable.

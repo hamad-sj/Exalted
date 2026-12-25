@@ -58,7 +58,7 @@ def test_scan_compares_names_not_variants_or_special_drops():
         ("Temporalis", "Silk Robe", 5000), ("Bad", "Cap", float("nan"))])
     rows = [(183, "Helmet"), (233, "Boots"), (284, "Body Armour")]
     specs, totals, _ = rune.recommend(rows, prices, 1152)
-    assert specs[0][2] == "2 at 1+ div"
+    assert specs[0][2].startswith("2 at 1+ div") and "Top" in specs[0][2]
     assert specs[1][2].startswith("★ 1 at 5+ div")
     assert specs[2][2] == "No data" and "Partial" in totals[1][2]
     assert "Pick Boots" in totals[0][2]

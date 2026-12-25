@@ -2080,6 +2080,13 @@ class Overlay:
             prices = self.ninja.prices()
             icon_name = item.name if item.rarity == "Unique" else item.base_type
             value = prices.lookup(icon_name)
+            if value is None and item.rarity == "Unique" and icon_name:
+                extra = prices.scout_prices.get(icon_name.replace("’", "'").casefold())
+                if extra:
+                    self.show(item.display_name,
+                              f"~{extra:.4g} div   ·   PoE2 Scout   ·   {price_age_text(prices.scout_at)}\n"
+                              "Name estimate only. Check the variant before trading. Excluded from loot.")
+                    return
             if value is None:
                 self.show(item.display_name, "No price in this league's local cache.")
                 return

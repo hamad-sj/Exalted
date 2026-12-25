@@ -8,10 +8,11 @@ from app_version import TITLE
 from item_icons import source_icons
 from price_sources import EXCHANGE_CATEGORIES, UNIQUE_CATEGORIES, NinjaClient, TradeUnavailable
 import ritual
+import scout
 from stash_scan import ensure_icons, StashScanUnavailable
 
 
-def main(prices_only=False, icons_from=None):
+def main(prices_only=False, icons_from=None, extra_uniques=False):
     print(TITLE, flush=True)
     market.CACHE.mkdir(exist_ok=True, parents=True)
     selected = market.league()
@@ -34,10 +35,16 @@ def main(prices_only=False, icons_from=None):
                 if isinstance(err, urllib.error.URLError) and not count:
                     break
     print(f"{selected}: {count} categories ready. Existing data remains available.")
-    if not count:
+    if extra_uniques:
+        try:
+            print(f"PoE2 Scout: {scout.refresh(selected)} supplementary unique quotes available.")
+        except (OSError, ValueError, TypeError, OverflowError) as err:
+            print("Scout unavailable. Keeping existing prices.", type(err).__name__)
+    if not count and not scout.read(selected)[1]:
         return 1
     try:
         prices = NinjaClient(selected).prices()
+        print(f"Unique names: {prices.unique_count} from poe.ninja, {len(prices.scout_prices)} additional from Scout.")
         refs = ritual.watchlist(prices, save=True)
         print(f"Ritual: {len(refs)} unique references, {len(prices.categories.get('Ritual', []))} Ritual prices.")
         if not prices.ritual_at:
@@ -67,6 +74,7 @@ def main(prices_only=False, icons_from=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--extra-uniques", action="store_true")
     parser.add_argument("--prices-only", action="store_true")
     parser.add_argument("--icons-from", help="Path to an Exalt Eye icons folder")
     sys.exit(main(**vars(parser.parse_args())))
