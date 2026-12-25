@@ -65,7 +65,7 @@ UNIQUE_MULTI_MATCH_MARGIN = 0.14
 # with margin only 0.17, so it stays rejected.
 UNIQUE_FLASK_MATCH_THRESHOLD = 0.50
 UNIQUE_FLASK_MATCH_MARGIN = 0.28
-MANIFEST_VERSION = 6    # v6: force Forgemarks re-fetch (v5 partial)
+MANIFEST_VERSION = 7    # Rebuild Omen coverage and unique footprints once.
 # Offset-refined matches (searching nearby positions for a better
 # alignment) can overfit — cut skill gems matched runes at 0.73-0.78
 # this way — so refined matches must clear a higher bar.
@@ -183,8 +183,9 @@ def ensure_icons(league: str, progress=None, allow_download=False, sources=None)
         if manifest and manifest.get("league") == league and manifest.get("items"):
             return manifest
         raise StashScanUnavailable("Run Sync.cmd to cache public item icons.")
-    if _manifest_fresh(manifest, league) and not sources:
-        return manifest
+    # Check for newly priced items even when the weekly cache is fresh.
+    # Reuse validated files when the set of art URLs has not changed.
+    fresh = _manifest_fresh(manifest, league) and not sources
     if progress:
         progress(0, 0, "fetching icon list")
 
@@ -217,8 +218,8 @@ def ensure_icons(league: str, progress=None, allow_download=False, sources=None)
             except Exception:  # noqa: BLE001 - skip a category, keep rest
                 continue
             if kind == "exchange":
-                lines = [{"name": i.get("name"), "icon": i.get("image")}
-                         for i in data.get("items", [])]
+                lines = [{"name": i.get("name"), "icon": i.get("image") or i.get("icon")}
+                         for i in data.get("items", []) + data.get("core", {}).get("items", [])]
             else:
                 lines = data.get("lines", [])
             for line in lines:
@@ -249,14 +250,31 @@ def ensure_icons(league: str, progress=None, allow_download=False, sources=None)
                     continue
                 if not (1 <= w <= 12 and 1 <= h <= 12):
                     continue
+                if cat == "UniqueAccessories" and name in ("Mageblood", "Headhunter"):
+                    w, h = 2, 1
                 wanted[key] = {"url": image, "category": cat,
                                "name": name, "w": w, "h": h,
                                "base": line.get("baseType", "")}
+    if fresh:
+        existing = {(v.get("name", k), v.get("url")) for k, v in manifest["items"].items()}
+        if all((v["name"], v["url"]) in existing for v in wanted.values()):
+            return manifest
     if len(wanted) < 100:
         raise StashScanUnavailable(
             "Could not fetch the icon list from poe.ninja "
             f"(got {len(wanted)} items). Check your connection and retry.")
 
+    # Partial syncs must not discard previously recognized league art.
+    if manifest and manifest.get("league") == league:
+        for key, entry in manifest.get("items", {}).items():
+            if (key not in wanted and entry.get("category") in ("Ritual", *UNIQUE_CATEGORIES)
+                    and entry.get("url") and entry.get("name") and entry.get("file")):
+                try:
+                    market.validate(entry["url"], icon=True)
+                    market.read_icon(ICONS_DIR, entry["file"])
+                except (OSError, ValueError, TypeError, SyntaxError):
+                    continue
+                wanted[key] = entry
     ICONS_DIR.mkdir(exist_ok=True, parents=True)
     items: dict[str, dict] = {}
     total = len(wanted)
@@ -552,12 +570,13 @@ def build_templates(manifest: dict):
 def _manifest_key(manifest: dict) -> str:
     """Cache key: changes whenever the icon set or league changes."""
     h = hashlib.sha256()
-    h.update(b"vectorizer-v3-bicubic-full-coarse")
+    h.update(b"vectorizer-v4-ritual")
     h.update(str(manifest.get("league", "")).encode())
     for name, meta in sorted(manifest.get("items", {}).items()):
         h.update(name.encode())
         h.update(str(meta.get("file", "")).encode())
         h.update(str(meta.get("url", "")).encode())
+        h.update(str((meta.get("category"), meta.get("w"), meta.get("h"))).encode())
     return h.hexdigest()
 
 

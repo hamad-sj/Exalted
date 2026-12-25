@@ -58,6 +58,7 @@ class NinjaPrices:
     by_name: dict = field(default_factory=dict)    # lower name -> (divine value, category)
     categories: dict = field(default_factory=dict) # category -> [(name, divine value)]
     fetched_at: float = 0.0
+    ritual_at: float = 0.0
 
     def lookup(self, name: str) -> float | None:
         hit = self.by_name.get(name.strip().lower())
@@ -100,6 +101,7 @@ class NinjaClient:
 
     def _prices_locked(self):
         fetched = {}
+        ritual_at = 0.0
         stamps = []
         for kind, cats, endpoint in [
                 ("exchange", EXCHANGE_CATEGORIES, "exchange/current/overview"),
@@ -110,17 +112,19 @@ class NinjaClient:
                     data, timestamp = market.cached(market.PREFIX + endpoint + "?" + query)
                     fetched[kind, cat] = data
                     stamps.append(timestamp)
+                    if cat == "Ritual":
+                        ritual_at = timestamp
                 except (OSError, ValueError, TypeError, KeyError):
                     continue
         fetched_at = min(stamps, default=0)
-        out = NinjaPrices(league=self.league, fetched_at=fetched_at)
+        out = NinjaPrices(league=self.league, fetched_at=fetched_at, ritual_at=ritual_at)
         for cat in EXCHANGE_CATEGORIES:
             data = fetched.get(("exchange", cat))
             if data is None:
                 continue
             core = data.get("core", {})
             if core.get("rates"):
-                out.rates = {k: float(v) for k, v in core["rates"].items()}
+                out.rates.update({k: float(v) for k, v in core["rates"].items()})
             # Full item list is top-level "items" (id -> display
             # name, e.g. "alch" -> "Orb of Alchemy", "vaal" ->
             # "Vaal Orb"); core.items only has divine/exalted/chaos.
@@ -157,7 +161,10 @@ class NinjaClient:
                 value = line.get("primaryValue")
                 if name and value is not None:
                     rows.append((name, float(value)))
-                    out.by_name.setdefault(name.lower(), (float(value), cat))
+                    if cat == "Ritual" and name.startswith("Omen of "):
+                        out.by_name[name.lower()] = (float(value), cat)
+                    else:
+                        out.by_name.setdefault(name.lower(), (float(value), cat))
             if rows:
                 out.categories[cat] = sorted(rows, key=lambda r: -r[1])
         for cat in UNIQUE_CATEGORIES:

@@ -23,6 +23,7 @@ import item_icons
 import tk_runtime
 import market
 import stash_scan
+import ritual
 
 from app_version import TITLE
 from item_parser import parse_item
@@ -470,6 +471,40 @@ def pill_bound_shift(pill_right, bound):
     return max(0, pill_right - bound)
 
 
+def ritual_labels(board, slots, prices, names):
+    """Highlight valuable uniques separately from synced stack totals."""
+    x, y, pitch = board
+    specs = label_specs(slots, prices.rates, highlight_best=True)
+    rows = []
+    for s in slots:
+        name = s["name"]
+        if s["count"] > 1:
+            name += f" ×{s['count']}"
+        if s["unit_value"] is None:
+            left, top, w, h = s["rect"]
+            specs.append((left+w-2, top+h-2, "Sync", "#ffc075", None, "grid", w))
+            rows.append(f"{name} · run Sync.cmd")
+        elif s["unique"]:
+            rows.append(f"Check {name} · ~{s['total']} div guide")
+        else:
+            rows.append(f"{name} · {format_price(s['total'], prices.rates)}")
+    if not rows:
+        rows.append("No confident matches · hover + Ctrl+E")
+    notes = [rows[0]]
+    if not prices.ritual_at or not any(n.startswith("Omen of ") for n in names):
+        notes.append("Missing Omen data · run Sync.cmd and restart")
+    elif any(s["name"].startswith("Omen of ") for s in slots):
+        if any(s["unit_value"] is None and s["name"].startswith("Omen of ") for s in slots):
+            notes.append("Missing Omen price · run Sync.cmd")
+        elif time.time() - prices.ritual_at > 3600:
+            notes.append("Omen prices · " + price_age_text(prices.ritual_at))
+    if len(notes) == 2 and "Sync.cmd" in notes[0]:
+        notes.pop()
+    totals = [(round(x+6*pitch), round(y+(10.65+i*.54)*pitch), note,
+               (max(12,round(pitch*.32)), round(pitch*.47))) for i,note in enumerate(notes)]
+    return specs, totals, rows
+
+
 def label_specs(slot_results, rates, highlight_best=False):
     """Pure layout: [(x, y, text, color)] anchored bottom-right of slot.
 
@@ -506,6 +541,9 @@ def label_specs(slot_results, rates, highlight_best=False):
         else:
             color = "#e5d5b6"
         text = format_price(total, rates)
+        if s.get("reference"):
+            text = "~" + text
+            color = "#64ffbd"
         if is_best:
             text = "★ " + text
             color = "#ffd75e"
@@ -2221,6 +2259,10 @@ class Overlay:
             # previous Ctrl+F's stash pass corroborate this one.
             self._last_near_misses = []
             _t_capture = time.monotonic() - _t0
+            board = ritual.find_grid(img)
+            if board:
+                self._ritual_worker(img, board)
+                return
             # Probes + speculative printed-panel OCR in PARALLEL
             # (2026-12-20 speed): sequential detect_slots x3 +
             # OCR variants cost ~1-2s at 3440x1440 before any
@@ -2448,6 +2490,28 @@ class Overlay:
             stash_scan.release_frames()
             self._scanning = False
             self._stash_scanning = False
+
+    def _ritual_worker(self, img, board):
+        """Favours is authoritative. Never run a stash retry on its header."""
+        self._progress("Ritual", "Checking Favours…")
+        prices = self.ninja.prices()
+        templates = self._ensure_templates("Ritual")
+        slots = ritual.scan_board(img, board, templates, prices)
+        specs, totals, lines = ritual_labels(board, slots, prices, templates[0])
+        if detect_inventory_slots(img):
+            try:
+                names, matrix, coarse, meta = templates
+                inv = scan_inventory(img, names, matrix, prices.lookup,
+                                     coarse=coarse, template_meta=meta)
+                if inv.get("slots"):
+                    specs.extend(label_specs(inv["slots"], prices.rates))
+                    totals.extend(total_pill_specs(
+                        [("Inventory", inv, (0.82, 0.86), "gold")], img.size, prices.rates))
+            except Exception as error:
+                print(f"[ritual] inventory scan failed: {error!r}")
+        print("[ritual] " + ", ".join(lines))
+        self._show_scan_results(specs if self.cfg.get("stash_labels", True) else [],
+                                [], totals, "Ritual Favours", "\n".join(lines))
 
     def _left_panel_printed_matches(self, img, ninja):
         """Left-panel printed rows via both OCR crop variants,

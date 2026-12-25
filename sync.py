@@ -6,7 +6,8 @@ from urllib.parse import urlencode
 import market
 from app_version import TITLE
 from item_icons import source_icons
-from price_sources import EXCHANGE_CATEGORIES, UNIQUE_CATEGORIES
+from price_sources import EXCHANGE_CATEGORIES, UNIQUE_CATEGORIES, NinjaClient, TradeUnavailable
+import ritual
 from stash_scan import ensure_icons, StashScanUnavailable
 
 
@@ -35,6 +36,14 @@ def main(prices_only=False, icons_from=None):
     print(f"{selected}: {count} categories ready. Existing data remains available.")
     if not count:
         return 1
+    try:
+        prices = NinjaClient(selected).prices()
+        refs = ritual.watchlist(prices, save=True)
+        print(f"Ritual: {len(refs)} unique references, {len(prices.categories.get('Ritual', []))} Ritual prices.")
+        if not prices.ritual_at:
+            print("No Ritual quotes available. Retry Sync.cmd later.")
+    except (OSError, ValueError, TradeUnavailable) as err:
+        print("Could not update Ritual references.", err)
     if not prices_only:
         def report(done, total, _):
             if total:

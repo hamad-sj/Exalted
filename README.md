@@ -11,7 +11,7 @@ Check the installed version in the startup console, in **F3** settings, or by ru
 1. Under **Assets**, download **Exalted-vX.Y.Z.zip** and extract it to a new folder. Review the scripts before running them.
 2. Install 64-bit [Python 3.13 for Windows](https://www.python.org/downloads/windows/) with Tcl/Tk. Enable the option to add Python to PATH. Use the English game client and install English Windows OCR for text recognition.
 3. Open **Setup.cmd** as a regular user. This creates a local virtual environment and installs pinned, hash-checked binary wheels from PyPI. Stop if a hash check fails.
-4. Open the numbered **Exalted-vX.Y.Z.cmd** launcher or the permanent **exalt.cmd** shortcut and leave its console running. Both sync public market prices and icons before starting the overlay. The first download can take several minutes. Future launches respect the one-hour minimum price cache and reuse downloaded icons. If sync fails, the overlay starts with available cached data.
+4. Open the numbered **Exalted-vX.Y.Z.cmd** launcher or the permanent **exalt.cmd** shortcut and leave its console running. Both sync public market prices and icons before starting the overlay. The first download can take several minutes. Future launches reuse downloaded icons. The minimum price cache is five minutes for Ritual and one hour for other categories. Longer server cache limits apply. If sync fails, the overlay starts with available cached data.
 5. Switch to PoE2 in Windowed Fullscreen on your primary display. Press **F3** and choose **Link build** to set up the gear guide. To check a currency stack, hover it and press **Ctrl+E**. Close the console to quit.
 
 The default league is **Conquerors of Wraeclast**. To change it, close the overlay, edit `league` in `%LOCALAPPDATA%\Exalted\config.json` and relaunch. To refresh prices during play, run **Sync.cmd** separately and press **Ctrl+Shift+R** in game after it finishes. Restart after replacing icons.
@@ -33,6 +33,15 @@ Sync compares each name and image URL against the market data. It copies matchin
 Panels open in the center of the primary display and size their text and icons to the display. At 2560 × 1440 with 175% Windows scaling, most panels use 24-pixel text. Long lists use slightly smaller text and show a scrollbar if needed. Drag the heading to move a panel.
 
 Scan labels use shorter currency names where space is tight. **c** means Chaos Orb, **ex** or **e** means Exalted Orb, and **d** means Divine Orb. The star marks the highest estimated reward.
+
+## Ritual Favours
+
+Open Favours and press **Ctrl+F**. Keep the title and grid visible. The star marks the highest estimated stack or guide value on the board. Inventory prices stay separate. The short line below the grid names the top match. Hover the reward and press **Ctrl+E** before spending tribute.
+
+- **Omens** use the synced poe.ninja price for your league multiplied by the detected stack size. **Sync** means there is no usable quote. Run **Sync.cmd** and restart the overlay to reload icons and prices. **F8** lists Ritual prices.
+- **~** marks a fixed guide price in Divine Orbs. The Conquerors list starts with 18 estimates, including Mageblood and Headhunter, rounded down from [NecroHorde](https://necrohorde.com/economy) and cross-checked with [POE2WAY](https://www.poe2way.com/market/uniques) on December 25, 2026. Other leagues start with their own data.
+- Sync adds every unique whose cheapest listed variant in the feed reaches 5 div, without a limit on the number of names. The first whole-divine estimate stays fixed unless a lower quote reduces it. Below 5 div the alert is removed. These references live in the local market cache and never change loot history or Ctrl+E prices.
+- A match requires cached art and a clear lead over competing icons. Similar art, missing icons, covered panels and unusual UI layouts can still cause misses or mistakes. Prices fluctuate and a listed unique may have a restricted drop source. A reference alone does not establish Ritual availability or sale value.
 
 ## Shortcuts
 

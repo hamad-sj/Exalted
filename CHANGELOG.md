@@ -1,5 +1,11 @@
 # Exalted changelog
 
+## v0.8.0 (2026-12-25)
+
+- Ctrl+F now reads the Ritual Favours grid directly. The hourglass and inventory cannot win the reward star.
+- Omens use synced league prices and stack counts. Missing quotes prompt a sync.
+- Valuable uniques get approximate Divine guide prices marked with ~. The league watchlist includes Mageblood and Headhunter in Conquerors and grows without a top-N cutoff. Check the item before spending tribute.
+
 ## v0.7.0 (2026-12-25)
 
 - Improve gives a spending recommendation with a reason for the next attempt. Choosing a repair updates the verdict and price.

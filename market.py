@@ -86,8 +86,10 @@ def update(url):
         if e.code != 304 or not old:
             raise
         headers, obj = e.headers, old
+        obj["fetched"] = now
     age = re.search(r"max-age=(\d+)", headers.get("Cache-Control", ""))
-    obj["next"] = now + max(3600, int(age[1]) if age else 0)
+    minimum = 300 if "type=Ritual" in url else 3600
+    obj["next"] = now + max(minimum, int(age[1]) if age else 0)
     atomic(path, json.dumps(obj).encode())
     return obj["payload"]
 
