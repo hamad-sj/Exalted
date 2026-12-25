@@ -1,5 +1,11 @@
 # Exalted changelog
 
+## v0.8.1 (2026-12-25)
+
+- Open Runeshape Combinations and press **Ctrl+F** to compare unique armour and weapon choices. Look beside the rows for stars and below the list for the reason.
+- The comparison counts distinct unique names priced at 5+ div and 1+ div in your synced league. Median price breaks ties. These counts do not predict drop chances.
+- Missing prices and ties are marked. Currency rewards keep their normal price labels.
+
 ## v0.8.0 (2026-12-25)
 
 - Ctrl+F now reads the Ritual Favours grid directly. The hourglass and inventory cannot win the reward star.

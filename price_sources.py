@@ -59,6 +59,7 @@ class NinjaPrices:
     categories: dict = field(default_factory=dict) # category -> [(name, divine value)]
     fetched_at: float = 0.0
     ritual_at: float = 0.0
+    unique_quotes: list = field(default_factory=list)  # (name, base, divine price)
 
     def lookup(self, name: str) -> float | None:
         hit = self.by_name.get(name.strip().lower())
@@ -176,6 +177,10 @@ class NinjaClient:
                 name, value = line.get("name"), line.get("primaryValue")
                 if name and value is not None:
                     rows.append((name, float(value)))
+                    if (cat in {"UniqueWeapons", "UniqueArmours", "UniqueAccessories"}
+                            and isinstance(line.get("baseType"), str)
+                            and line.get("listingCount") != 0 and not line.get("corrupted")):
+                        out.unique_quotes.append((name, line["baseType"], float(value)))
                     # Keep the cheapest variant as the headline price.
                     prev = out.by_name.get(name.lower())
                     if prev is None or float(value) < prev[0]:

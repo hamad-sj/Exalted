@@ -34,6 +34,14 @@ Panels open in the center of the primary display and size their text and icons t
 
 Scan labels use shorter currency names where space is tight. **c** means Chaos Orb, **ex** or **e** means Exalted Orb, and **d** means Divine Orb. The star marks the highest estimated reward.
 
+## Runeshape Combinations
+
+Open the English book and press **Ctrl+F** with the rows visible. When the list offers unique categories, stars beside the rows mark the leading choices. Read the reason below the list. The ten armour and weapon labels have built-in recognition, including separate One Hand Mace and Two Hand Mace entries. Other supported categories rely on Windows OCR. Mixed or unreadable lists go through the usual item scanner.
+
+**2 at 5d+ · 6 at 1d+** means two distinct unique names reach 5 div and six reach 1 div, including the first two. The comparison prioritizes the first count, then the second, then the median. If counts are identical across categories, labels show medians. A full tie or fewer than two priced categories gets no star. Missing prices are excluded. Run **Sync.cmd** then **Ctrl+Shift+R** if data is missing or old.
+
+The scanner uses the cheapest qualifying quote per name from the local [poe.ninja stash feed](https://poe.ninja/docs/api), grouped by English [base types](https://poe2db.tw/us/Body_Armours). It skips unknown bases, flagged corrupted items, Runemastered and Runeforged bases and selected [reported restricted drops](https://goffmeta.com/poe-2/guides/boss-unique-drops). Market coverage and exclusions are incomplete. The star compares categories only. Exact reward eligibility, rarity weights and expected profit are unknown.
+
 ## Ritual Favours
 
 Open Favours and press **Ctrl+F**. Keep the title and grid visible. The star marks the highest estimated stack or guide value on the board. Inventory prices stay separate. The short line below the grid names the top match. Hover the reward and press **Ctrl+E** before spending tribute.

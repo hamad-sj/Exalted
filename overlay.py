@@ -24,6 +24,7 @@ import tk_runtime
 import market
 import stash_scan
 import ritual
+import runeshape
 
 from app_version import TITLE
 from item_parser import parse_item
@@ -2259,6 +2260,10 @@ class Overlay:
             # previous Ctrl+F's stash pass corroborate this one.
             self._last_near_misses = []
             _t_capture = time.monotonic() - _t0
+            rows = runeshape.detect(img, ocr_image_line_boxes)
+            if rows:
+                self._runeshape_worker(img, rows)
+                return
             board = ritual.find_grid(img)
             if board:
                 self._ritual_worker(img, board)
@@ -2490,6 +2495,17 @@ class Overlay:
             stash_scan.release_frames()
             self._scanning = False
             self._stash_scanning = False
+
+    def _runeshape_worker(self, img, rows):
+        try:
+            prices = self.ninja.prices()
+        except TradeUnavailable:
+            self.show("Runeshape Combinations", "No unique prices. Run Sync.cmd and restart Exalted.",
+                      auto_hide=True)
+            return
+        specs, totals, lines = runeshape.recommend(rows, prices, img.height)
+        self._show_scan_results(specs if self.cfg.get("stash_labels", True) else [],
+                                [], totals, "Runeshape Combinations", "\n".join(lines))
 
     def _ritual_worker(self, img, board):
         """Favours is authoritative. Never run a stash retry on its header."""
